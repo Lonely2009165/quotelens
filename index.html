@@ -1783,10 +1783,47 @@ if(currentLanguage==='ar') applyLanguage('ar');
     if (!cfg || !cfg.projectId || !cfg.apiKey) return Promise.resolve(false);
     var url = 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(cfg.projectId)
       + '/databases/(default)/documents?pageSize=1&key=' + encodeURIComponent(cfg.apiKey);
-    return fetch(url).then(function (res) {
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 8000) : null;
+    var stop = function () { if (timer) clearTimeout(timer); };
+    return fetch(url, ctrl ? { signal: ctrl.signal, mode: 'cors' } : undefined).then(function (res) {
+      stop();
       if (res.status !== 404) return true; // 200 or 403 mean the database exists
       return res.text().then(function (text) { return !/does not exist|NOT_FOUND/i.test(text); });
-    }).catch(function () { return true; }); // network hiccup: let Firebase try
+    }).catch(function () { stop(); return true; }); // probe blocked: let the read-back below decide
+  }
+
+  // The REST probe can be blocked by the network or by the browser, so it is not proof.
+  // Once the SDK reports CONNECTED, ask the database itself for one document; a project
+  // whose Firestore was never created never answers, and the page must say so instead of
+  // showing a connected badge over a workspace that cannot save anything.
+  function verifyFirestore() {
+    var tries = 0;
+    var poll = setInterval(function () {
+      tries += 1;
+      var badge = el('firebaseBadge');
+      var connected = badge && /CONNECTED/i.test(badge.textContent || '');
+      if (!connected) {
+        if (tries > 24) clearInterval(poll);
+        return;
+      }
+      clearInterval(poll);
+      var db = null;
+      try { db = firebase.firestore(); } catch (e) { return; }
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        firestoreUnusable(NO_DATABASE);
+      }, 9000);
+      db.collection('users').limit(1).get().then(function () {
+        settled = true; clearTimeout(timer);
+      }).catch(function () {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        firestoreUnusable(NO_DATABASE);
+      });
+    }, 500);
   }
 
   function bootFirebase() {
@@ -1804,6 +1841,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
         if (!ok) { firestoreUnusable(NO_DATABASE); return; }
         var connect = el('connectFirebase');
         if (connect) connect.click();
+        verifyFirestore();
       });
     } catch (e) {
       console.error('Firebase default config could not be applied', e);
