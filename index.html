@@ -2722,21 +2722,22 @@ if(currentLanguage==='ar') applyLanguage('ar');
   function render() {
     var user = firebaseUser();
     var local = session();
-    var name = cache.name || (user && (user.displayName || '')) || (local && local.companyName) || '';
-    var email = (user && user.email) || (local && local.email) || '';
-    if (!user && !local) {
-      name = name || 'Not signed in';
-      email = email || 'Sign in to keep a profile';
+    var name = cache.name || (user && (user.displayName || '')) || '';
+    var email = (user && user.email) || '';
+    if (!user) {
+      // A browser session is not an account: never show an address the user did not type.
+      name = cache.name || 'Guest';
+      email = 'Your quotations stay in this browser';
     }
     if (el('profileName')) el('profileName').textContent = name || 'Unnamed account';
     if (el('profileEmail')) el('profileEmail').textContent = email || 'No email on this account';
     paintAvatar(el('profileAvatar'), name, cache.photo);
     paintAvatar(el('profilePreviewAvatar'), name, cache.photo);
-    var role = cache.role || (user ? 'owner' : (local ? 'browser' : ''));
+    var role = user ? (cache.role || 'owner') : 'guest';
     if (el('profileRole')) {
       el('profileRole').textContent = role === 'owner' ? 'OWNER \u00b7 ADMINISTRATOR'
         : role === 'member' ? 'MEMBER'
-        : role === 'browser' ? 'BROWSER ACCOUNT' : 'GUEST';
+        : 'GUEST';
     }
     if (el('profileCompany')) {
       el('profileCompany').textContent = cache.company ? 'Workspace: ' + cache.company : (user ? 'No workspace yet' : '');
@@ -2746,9 +2747,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
     }
     if (el('profileEditBtn')) el('profileEditBtn').style.display = (user || local) ? '' : 'none';
     var danger = document.querySelector('.profile-danger');
-    if (danger) danger.style.display = user ? '' : 'none';
+    if (danger) danger.style.display = '';
     var danger = document.querySelector('.profile-danger');
-    if (danger) danger.style.display = user ? '' : 'none';
+    if (danger) danger.style.display = '';
     paintHeader(name, cache.photo);
   }
 
@@ -2911,6 +2912,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
     node.className = 'profile-msg' + (kind ? ' ' + kind : '');
   }
   function openDelete() {
+    var pwField = el('deletePasswordInput') ? el('deletePasswordInput').closest('.field') : null;
+    if (pwField) pwField.style.display = firebaseUser() ? '' : 'none';
     if (el('deleteModal')) el('deleteModal').classList.add('show');
     if (el('deleteConfirmInput')) el('deleteConfirmInput').value = '';
     if (el('deletePasswordInput')) el('deletePasswordInput').value = '';
@@ -2961,7 +2964,14 @@ if(currentLanguage==='ar') applyLanguage('ar');
     var password = el('deletePasswordInput').value || '';
     if (typed !== 'DELETE') return deleteMsg('Type DELETE in the box to confirm. Nothing has been deleted.');
     var user = firebaseUser();
-    if (!user) return deleteMsg('There is no account to delete. Nothing has been deleted.');
+    if (!user) {
+      deleteMsg('Clearing this browser\u2026');
+      try {
+        if (typeof QLAuth !== 'undefined' && QLAuth.signOut) QLAuth.signOut();
+      } catch (e) {}
+      finishDelete();
+      return;
+    }
     if (!password) return deleteMsg('Enter your password so Firebase can verify it is you.');
     deleteMsg('Checking your password\u2026');
     firebase.auth().signInWithEmailAndPassword(user.email, password).then(function () {
