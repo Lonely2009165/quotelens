@@ -657,8 +657,10 @@ body.dark .ql-auth-eye{color:#8fb0ff}
 @media (max-width:820px){
   .ql-auth{padding:10px 12px 24px;align-items:flex-start;flex-direction:column;gap:0}
   .ql-auth-head{position:static;width:100%;padding:6px 4px 12px}
-  .ql-auth-card{min-height:0;border-radius:22px;margin:0 0 18px;width:100%;display:flex;flex-direction:column}
-  .ql-auth-overlay{position:relative;inset:auto;order:-1;width:100%;height:236px;
+  /* two fixed rows: the band can never overlap the form */
+  .ql-auth-card{min-height:0;border-radius:22px;margin:0 0 18px;width:100%;
+    display:grid;grid-template-rows:236px auto;grid-auto-rows:auto}
+  .ql-auth-overlay{grid-row:1;grid-column:1;position:relative;inset:auto;order:0;width:100%;height:236px;
     transform:none;border-start-start-radius:0;border-start-end-radius:0;
     border-end-start-radius:56px;border-end-end-radius:56px}
   .ql-auth-card.is-create .ql-auth-overlay{transform:none;border-start-start-radius:0;border-start-end-radius:0;
@@ -668,8 +670,8 @@ body.dark .ql-auth-eye{color:#8fb0ff}
   .ql-panel-left{transform:translateX(calc(var(--slide) * 100%));opacity:0}
   .ql-auth-card.is-create .ql-panel-right{transform:translateX(calc(var(--slide) * -100%));opacity:0}
   .ql-auth-card.is-create .ql-panel-left{transform:translateX(0);opacity:1}
-  .ql-auth-form{position:relative;width:100%;padding:24px 22px 28px;z-index:1;
-    animation:qlFormIn .45s ease both}
+  .ql-auth-form{grid-row:2;grid-column:1;position:relative;inset:auto;width:100%;
+    padding:26px 22px 30px;z-index:2;animation:qlFormIn .45s ease both}
   .ql-auth-card.is-create .ql-auth-signin,
   .ql-auth-card.is-create .ql-auth-signup,
   .ql-auth-form{transform:none;opacity:1}
@@ -2374,8 +2376,26 @@ if(currentLanguage==='ar') applyLanguage('ar');
 
   function welcome() { return el('welcomeScreen'); }
   function hideWelcome() { if (welcome()) welcome().classList.add('dismissed'); }
-  function hideScreen() { screen.style.display = 'none'; }
+  function collapseDrawerOnPhone() {
+    if (window.innerWidth > 720) return;
+    try { if (typeof setSidebarCollapsed === 'function') setSidebarCollapsed(true); } catch (e) {}
+  }
+  function hideScreen() { screen.style.display = 'none'; collapseDrawerOnPhone(); }
   function showScreen() { screen.style.display = ''; hideWelcome(); }
+
+  function entryChoice() {
+    try { return localStorage.getItem('ql_entry') || ''; } catch (e) { return ''; }
+  }
+  function setEntryChoice(value) {
+    try {
+      if (value) localStorage.setItem('ql_entry', value);
+      else localStorage.removeItem('ql_entry');
+    } catch (e) {}
+  }
+  function cloudUser() {
+    try { if (window.firebase && firebase.apps && firebase.apps.length) return firebase.auth().currentUser; } catch (e) {}
+    return null;
+  }
 
   function signedInNow() {
     try { if (window.firebase && firebase.apps && firebase.apps.length && firebase.auth().currentUser) return true; } catch (e) {}
@@ -2418,7 +2438,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     signinMsg(t('working'));
     if (el('signInBtn')) el('signInBtn').click();
     waitForSession(9000).then(function (ok) {
-      if (ok) { hideScreen(); return; }
+      if (ok) { setEntryChoice('account'); hideScreen(); return; }
       var hint = (el('authMessage') && el('authMessage').textContent) || '';
       signinMsg(hint || t('failed'));
     });
@@ -2475,6 +2495,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     signupMsg(t('working'));
     if (el('createAccountBtn')) el('createAccountBtn').click();
     waitForSession(9000).then(function (ok) {
+      if (ok) setEntryChoice('account');
       if (!ok) {
         var hint = (el('authMessage') && el('authMessage').textContent) || '';
         signupMsg(hint || t('failed'));
@@ -2522,6 +2543,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   });
 
   function guest() {
+    setEntryChoice('guest');
     hideScreen();
     try {
       if (el('accountState') && !signedInNow()) el('accountState').textContent = 'Guest workspace';
@@ -2530,22 +2552,40 @@ if(currentLanguage==='ar') applyLanguage('ar');
   if (el('loginGuest')) el('loginGuest').addEventListener('click', guest);
   if (el('loginGuestNew')) el('loginGuestNew').addEventListener('click', guest);
 
+  // Signing out from the account menu or the profile returns to this screen.
+  ['menuSignOut', 'signOutBtn'].forEach(function (id) {
+    var node = el(id);
+    if (!node) return;
+    node.addEventListener('click', function () {
+      setEntryChoice('');
+      setTimeout(function () { window.qlShowLogin(); }, 700);
+    });
+  });
+
   if (el('qlAuthLang')) el('qlAuthLang').addEventListener('click', function () {
     var toggle = el('languageToggle') || el('welcomeLang');
     if (toggle) toggle.click();
     setTimeout(paintText, 60);
   });
 
-  // Boot: an existing session never sees this screen.
+  // Boot: the workspace only opens for a real account, or after the guest choice was made
+  // on purpose. A browser session the app creates on its own is not a sign-in.
   hideWelcome();
-  if (signedInNow()) { hideScreen(); }
-  else {
+  function decideEntry() {
+    if (cloudUser()) return hideScreen();
+    if (entryChoice() === 'guest') return hideScreen();
+    if (entryChoice() === 'account' && signedInNow()) return hideScreen();
+    setMode(false);
     showScreen();
     paintText();
-    setMode(false);
-    waitForSession(6000).then(function (ok) { if (ok) hideScreen(); });
   }
-  document.addEventListener('click', function () { if (signedInNow()) hideScreen(); }, true);
+  decideEntry();
+  if (window.firebase && firebase.auth) {
+    try { firebase.auth().onAuthStateChanged(function (user) { if (user) { setEntryChoice('account'); hideScreen(); } }); } catch (e) {}
+  }
+  setTimeout(function () { if (cloudUser()) hideScreen(); }, 4000);
+  setTimeout(function () { if (cloudUser()) hideScreen(); }, 8000);
+  window.qlShowLogin = function () { setEntryChoice(''); setMode(false); showScreen(); paintText(); };
 })();
 
 </script>
@@ -2758,6 +2798,14 @@ if(currentLanguage==='ar') applyLanguage('ar');
   if (window.firebase && firebase.auth) {
     try { firebase.auth().onAuthStateChanged(function () { loadProfile(); }); } catch (e) {}
   }
+  function closeDrawerOnPhone() {
+    if (window.innerWidth > 720) return;
+    try { if (typeof setSidebarCollapsed === 'function') setSidebarCollapsed(true); } catch (e) {}
+  }
+  setTimeout(closeDrawerOnPhone, 1200);
+  setTimeout(closeDrawerOnPhone, 4000);
+  window.addEventListener('resize', function () { if (window.innerWidth <= 720) closeDrawerOnPhone(); });
+
   setTimeout(loadProfile, 2500);
   setTimeout(loadProfile, 6000);
   window.qlReloadProfile = loadProfile;
