@@ -2727,7 +2727,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     if (!user) {
       // A browser session is not an account: never show an address the user did not type.
       name = cache.name || 'Guest';
-      email = 'Your quotations stay in this browser';
+      email = cache.name ? 'Browser account on this device' : 'Your quotations stay in this browser';
     }
     if (el('profileName')) el('profileName').textContent = name || 'Unnamed account';
     if (el('profileEmail')) el('profileEmail').textContent = email || 'No email on this account';
@@ -2753,10 +2753,24 @@ if(currentLanguage==='ar') applyLanguage('ar');
     paintHeader(name, cache.photo);
   }
 
+  function readLocalProfile() {
+    var name = '', photo = '';
+    try {
+      name = localStorage.getItem('ql_profile_name') || '';
+      photo = localStorage.getItem('ql_profile_photo') || '';
+    } catch (e) {}
+    return { name: name, photo: photo };
+  }
+
   function loadProfile() {
     var user = firebaseUser();
     var local = session();
-    if (!user) { cache = { name: '', email: '', photo: '' }; render(); return Promise.resolve(); }
+    if (!user) {
+      var saved = readLocalProfile();
+      cache = { name: saved.name, email: '', photo: saved.photo, role: 'guest', company: '' };
+      render();
+      return Promise.resolve();
+    }
     if (typeof db === 'undefined' || !db) { render(); return Promise.resolve(); }
     return db.collection('users').doc(user.uid).get().then(function (doc) {
       var data = doc.exists ? doc.data() : {};
@@ -2830,9 +2844,14 @@ if(currentLanguage==='ar') applyLanguage('ar');
     var photo = pendingPhoto || (clearPhoto ? '' : cache.photo);
 
     if (!user) {
-      try { localStorage.setItem('ql_profile_name', name); } catch (e) {}
+      try {
+        localStorage.setItem('ql_profile_name', name);
+        if (photo) localStorage.setItem('ql_profile_photo', photo);
+        else localStorage.removeItem('ql_profile_photo');
+      } catch (e) {}
       cache.name = name;
       cache.photo = photo;
+      cache.role = 'guest';
       render();
       msg('Profile saved in this browser.', 'ok');
       return closeEditSoon();
@@ -2949,6 +2968,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     try {
       localStorage.removeItem('ql_entry');
       localStorage.removeItem('ql_profile_name');
+      localStorage.removeItem('ql_profile_photo');
       localStorage.removeItem('quotelens_quotes_v2');
       Object.keys(localStorage).forEach(function (key) {
         if (/^quotelens_quotes_v2_/.test(key)) localStorage.removeItem(key);
