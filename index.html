@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="b078ac66749c"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="ff2294403c0c"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2372,6 +2372,173 @@ if(currentLanguage==='ar') applyLanguage('ar');
         say(text);
       });
     }, true);
+  })();
+
+  // ---- team invitations, straight against Firestore (no Cloud Functions needed) ----
+  (function () {
+    var msg = el('teamMessage');
+    var createBtn = el('createInviteBtn');
+    var joinBtn = el('redeemInviteBtn');
+    var emailInput = el('inviteEmail');
+    var codeInput = el('inviteCode');
+    if (!createBtn || !joinBtn) return;
+
+    function say(text, ok) {
+      if (!msg) return;
+      msg.textContent = text || '';
+      msg.className = 'small ' + (ok ? 'invite-ok' : 'muted');
+      msg.style.color = ok ? '#1f6b4f' : '';
+    }
+    function fb() {
+      try { return (window.firebase && firebase.apps && firebase.apps.length) ? firebase : null; } catch (e) { return null; }
+    }
+    function user() { var f = fb(); try { return f ? f.auth().currentUser : null; } catch (e) { return null; } }
+    function store() {
+      try { if (typeof db !== 'undefined' && db) return db; } catch (e) {}
+      var f = fb(); try { return f ? f.firestore() : null; } catch (e) { return null; }
+    }
+    function stamp() { var f = fb(); return f ? f.firestore.FieldValue.serverTimestamp() : new Date(); }
+    function newCode() {
+      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+      var buf = new Uint8Array(8);
+      try { (window.crypto || window.msCrypto).getRandomValues(buf); } catch (e) { for (var k = 0; k < 8; k++) buf[k] = Math.floor(Math.random() * 256); }
+      for (var i = 0; i < 8; i++) out += chars[buf[i] % chars.length];
+      return out.slice(0, 4) + '-' + out.slice(4);
+    }
+    function copy(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {
+            try { if (codeInput) { codeInput.select(); document.execCommand('copy'); } } catch (e) {}
+          });
+        } else if (codeInput) { codeInput.select(); document.execCommand('copy'); }
+      } catch (e) {}
+    }
+
+    function fields(on) {
+      [emailInput, codeInput].forEach(function (input) {
+        if (!input) return;
+        var field = input.closest ? input.closest('.field') : null;
+        if (field) field.style.display = on ? '' : 'none';
+      });
+      createBtn.style.display = on ? '' : 'none';
+      joinBtn.style.display = on ? '' : 'none';
+    }
+
+    var guestLine = document.getElementById('teamGuestLine');
+    function paintTeamState() {
+      var signedIn = !!user();
+      fields(signedIn);
+      if (signedIn) {
+        if (guestLine) guestLine.style.display = 'none';
+        if (!msg || !msg.textContent || /Cloud Functions|invitation code for a teammate/i.test(msg.textContent)) {
+          say('Generate a code and share it with your teammate. Each code works once and expires in 7 days.');
+        }
+        return;
+      }
+      if (!guestLine) {
+        guestLine = document.createElement('p');
+        guestLine.className = 'small';
+        guestLine.id = 'teamGuestLine';
+        guestLine.appendChild(document.createTextNode('Teammates join with a one-time code. '));
+        var link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'btn soft';
+        link.style.marginTop = '10px';
+        link.textContent = 'Create a free account';
+        link.addEventListener('click', function () { if (window.qlShowSignup) window.qlShowSignup(); });
+        guestLine.appendChild(link);
+        if (msg && msg.parentNode) msg.parentNode.insertBefore(guestLine, msg);
+        else if (createBtn.parentNode) createBtn.parentNode.appendChild(guestLine);
+      }
+      guestLine.style.display = '';
+      say('Sign in to your company account to invite a teammate.');
+    }
+
+    createBtn.addEventListener('click', function () {
+      var u = user(), d = store();
+      if (!u) return say('Sign in first, then generate an invitation code.');
+      if (!d) return say('The workspace is still starting up. Try again in a moment.');
+      var email = (emailInput && emailInput.value || '').trim();
+      var made = null;
+      say('Generating a code\u2026', true);
+      d.collection('users').doc(u.uid).get().then(function (doc) {
+        var data = doc.exists ? doc.data() : {};
+        if (!data.companyId) throw new Error('Your account is not attached to a company workspace yet.');
+        made = newCode();
+        return d.collection('invites').doc(made).set({
+          code: made, companyId: data.companyId, invitedEmail: email, createdBy: u.uid,
+          createdAt: stamp(), expiresAt: new Date(Date.now() + 7 * 864e5), used: false
+        });
+      }).then(function () {
+        if (codeInput) codeInput.value = made;
+        say('Invitation code ' + made + ' \u2014 share it with your teammate. It works once and expires in 7 days.', true);
+        copy(made);
+      }).catch(function (e) {
+        say((e && e.message) || 'Could not create the invitation. Nothing was changed.');
+      });
+    });
+
+    joinBtn.addEventListener('click', function () {
+      var u = user(), d = store();
+      if (!u) return say('Sign in with your own account first, then join the company.');
+      if (!d) return say('The workspace is still starting up. Try again in a moment.');
+      var entered = (codeInput && codeInput.value || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      if (!entered) return say('Paste the invitation code you were given.');
+      var ref = d.collection('invites').doc(entered);
+      say('Checking the code\u2026', true);
+      ref.get().then(function (snap) {
+        if (!snap.exists) throw new Error('That invitation code does not exist. Check it and try again.');
+        var inv = snap.data();
+        if (inv.used) throw new Error('That invitation code has already been used.');
+        var exp = null;
+        try { exp = inv.expiresAt && inv.expiresAt.toDate ? inv.expiresAt.toDate() : (inv.expiresAt ? new Date(inv.expiresAt) : null); } catch (e) {}
+        if (exp && exp.getTime() < Date.now()) throw new Error('That invitation code has expired.');
+        return d.collection('users').doc(u.uid).set({
+          companyId: inv.companyId, role: 'member',
+          displayName: u.displayName || inv.invitedEmail || u.email, email: u.email
+        }, { merge: true }).then(function () {
+          return ref.update({ used: true, usedBy: u.uid, usedAt: stamp() });
+        }).then(function () { return inv.companyId; });
+      }).then(function () {
+        say('You joined the company workspace.', true);
+        if (typeof loadCompanyWorkspace === 'function') return loadCompanyWorkspace(u);
+        return null;
+      }).then(function () {
+        if (typeof window.qlReloadProfile === 'function') window.qlReloadProfile();
+      }).catch(function (e) {
+        say((e && e.message) || 'Could not join that company. Nothing was changed.');
+      });
+    });
+
+    // Remove the leftover engineering wording from the settings screen.
+    function tidy() {
+      var cd = el('cloudDataStatus');
+      if (cd) cd.style.display = 'none';
+      var am = el('authMessage');
+      if (am && /Cloud Functions/i.test(am.textContent || '')) {
+        am.textContent = 'Create the first company owner account, then invite teammates from Company team access.';
+      }
+      Array.prototype.forEach.call(document.querySelectorAll('#settings p, #settings .notice'), function (node) {
+        var text = (node.textContent || '').trim();
+        if (/^Account security note:/i.test(text)) node.parentNode.removeChild(node);
+        else if (/^Connection status:/i.test(text)) node.style.display = 'none';
+      });
+      paintTeamState();
+    }
+    tidy();
+    setTimeout(tidy, 1500);
+    setTimeout(paintTeamState, 4000);
+    var originalShow = window.showPage;
+    if (typeof originalShow === 'function') {
+      window.showPage = function (id) {
+        originalShow.apply(this, arguments);
+        if (id === 'settings') { tidy(); setTimeout(paintTeamState, 60); }
+      };
+    }
+    if (fb() && fb().auth) {
+      try { fb().auth().onAuthStateChanged(function () { paintTeamState(); }); } catch (e) {}
+    }
   })();
 
   // ---- start ---------------------------------------------------------------------
