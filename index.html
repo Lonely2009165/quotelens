@@ -1,6 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="aa73f33addf3"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="ab1b83f7d593"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>
+/* One fixed link. The HTML is served with a short max-age by the host, so a browser can hold an
+ * older copy; this check asks for the current file without the cache and, when the build id has
+ * moved on, reloads through a one-time cache-busting query that is stripped from the address bar
+ * straight away. The link the user sees and shares never changes. */
+(function () {
+  try {
+    if (/[?&](v|b)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+  } catch (e) {}
+  var meta = document.querySelector('meta[name="ql-build"]');
+  var here = meta ? meta.getAttribute('content') : '';
+  if (!here || !window.fetch) return;
+  fetch(location.pathname, { cache: 'no-store', headers: { Range: 'bytes=0-2047' } })
+    .then(function (response) { return response.text(); })
+    .then(function (text) {
+      var found = text.match(/name="ql-build" content="([^"]+)"/);
+      if (!found || !found[1] || found[1] === here) return;
+      try {
+        if (sessionStorage.getItem('ql-build-tried') === found[1]) return;
+        sessionStorage.setItem('ql-build-tried', found[1]);
+      } catch (e) {}
+      location.replace(location.pathname + '?b=' + found[1]);
+    })
+    .catch(function () {});
+})();
+</script>
+
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -810,7 +836,7 @@ body.dark .ql-auth-brand small{color:var(--muted)}
 <div class="nav" data-page="comparison"><b class="ico">⇄</b><span class="nav-label">Price comparison</span></div>
 <div class="nav" data-page="analysis"><b class="ico">◫</b><span class="nav-label">Smart analysis</span></div>
 <div class="nav" data-page="reports"><b class="ico">▤</b><span class="nav-label">Reports & export</span></div>
-<div class="nav" data-page="profile"><b class="ico">♟</b><span class="nav-label">Profile</span></div><div class="nav" data-page="settings"><b class="ico">⚙</b><span class="nav-label">Settings & data</span></div>
+<div class="nav" data-page="profile"><b class="ico">♟</b><span class="nav-label">Profile</span></div><div class="nav" data-page="team"><b class="ico">♟</b><span class="nav-label">Team</span></div><div class="nav" data-page="settings"><b class="ico">⚙</b><span class="nav-label">Settings & data</span></div>
 <div class="sidebar-note"><b>Buy with confidence.</b><br>Normalize offers, compare real unit costs, and make evidence-based purchasing decisions.</div>
 </aside>
 <main class="main">
@@ -1064,7 +1090,7 @@ body.dark .profile-danger{border-color:#5a2b33}
   </div>
 </div>
 
-<section class="page" id="settings"><div class="grid two"><div class="card"><h3>Workspace settings</h3><p class="small">Personalize your workspace and account.</p><div class="field" style="margin-top:16px"><label>Company / workspace name</label><input id="companyNameInput" class="control" placeholder="e.g. Nile Manufacturing"></div><div class="field" style="margin-top:12px"><label>Workspace / manager name</label><input id="managerInput" class="control" placeholder="Procurement Manager"></div><button id="saveSettings" class="btn" style="margin-top:12px">Save settings</button><p id="settingsMsg" class="small"></p><div class="section-head"><h2>Appearance</h2></div><p class="small">Choose the theme that works best for you.</p><button class="btn soft" id="settingsThemeToggle">☾ Switch light / dark mode</button></div><div class="card"><h3>Data management</h3><p class="small">Your quotations are saved with your account and come back when you sign in again on another device.</p><p class="small">Clearing removes the quotations from this account. Your account and profile stay as they are.</p><button id="clearData" class="btn danger" style="margin-top:14px">Clear all saved quotations</button></div></div><div class="card" id="firebaseCard" style="margin-top:17px;display:none"><div class="row"><div><h3>Firebase connection</h3><p class="small">Connect this workspace to Firebase to share it across devices. Accounts, sign-in and passwords live on the profile page.</p></div><span class="pill warn" id="firebaseBadge">NOT CONNECTED</span></div><div class="auth-status" id="firebaseStatus">Firebase is not configured. Local workspace mode is active.</div><div class="field"><label>Firebase Web App configuration (JSON)</label><textarea id="firebaseConfig" class="control" rows="5" placeholder='Paste your Firebase web app config JSON here'></textarea></div><button class="btn" id="connectFirebase" style="margin-top:10px">Connect Firebase</button><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><div id="legacyAuth" style="display:none"><div class="firebase-grid"><div class="field wide"><label>Company name (required when creating a new company account)</label><input id="authCompanyName" class="control" placeholder="Company legal or trading name"></div><div class="field"><label>Email address</label><input id="authEmail" class="control" type="email" placeholder="name@company.com" autocomplete="username"></div><div class="field"><label>Password</label><input id="authPassword" class="control" type="password" placeholder="Password" autocomplete="current-password"></div><div><button class="btn" id="signInBtn">Sign in</button> <button class="btn soft" id="createAccountBtn">Create account</button></div><div><button class="btn ghost" id="signOutBtn">Sign out</button> <button class="btn ghost" id="togglePasswordBtn" type="button">Show password</button></div><div class="field"><label>New password <small>(password reset only)</small></label><input id="authNewPassword" class="control" type="password" placeholder="New password" autocomplete="new-password"></div><div class="field"><label>Recovery code <small>(password reset only)</small></label><input id="authRecoveryCode" class="control" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div><button class="btn ghost" id="resetPasswordBtn" type="button">Reset password</button></div><p class="small muted" id="recoveryHint">A recovery code is shown once when an account is created here. Save it: it is the only way back in if the password is lost.</p></div></div><p class="small muted" id="authMessage">Connect Firebase, then create the first company owner account. Additional employee invitations require the secure Cloud Functions workflow included in this ZIP.</p><div class="auth-status" id="cloudDataStatus">Cloud database: not connected. Local browser storage is active.</div><p class="small muted">Account security note: locking this workspace is a local screen lock. Disabling or deleting a Firebase user account requires authorized administrator permissions and is not performed from this page.</p></div><div class="card" style="margin-top:17px"><h3>Company team access</h3><p class="small">The company owner can generate a one-time invitation code for a teammate. The teammate signs in with their own email, then redeems the code to join this company workspace.</p><div class="firebase-grid" style="margin-top:14px"><div class="field"><label>Teammate email</label><input id="inviteEmail" class="control" type="email" placeholder="colleague@company.com"></div><div class="field"><label>Invitation code</label><input id="inviteCode" class="control" placeholder="Paste invitation code"></div><div><button class="btn" id="createInviteBtn">Generate invite</button></div><div><button class="btn soft" id="redeemInviteBtn">Join company</button></div></div><p class="small muted" id="teamMessage">Invitation actions require the included Firebase Cloud Functions to be deployed.</p></div><div class="card" style="margin-top:17px"><h3>Analysis engine</h3><p class="small">Every figure comes from a deterministic operations-research model: mandatory requirement rules, min-max normalisation, weighted multi-criteria scoring, sensitivity analysis and an integer purchase-quantity model. Firebase Authentication manages sign-in and Cloud Firestore stores each company workspace after setup; no AI model, no machine learning and no external price feed are involved.</p><div class="notice" style="margin-top:13px">Connection status: <b>Local quotation storage.</b> This version does not claim to use live supplier, competitor or market data.</div></div></section>
+<section class="page" id="settings"><div class="grid two"><div class="card"><h3>Workspace settings</h3><p class="small">Personalize your workspace and account.</p><div class="field" style="margin-top:16px"><label>Company / workspace name</label><input id="companyNameInput" class="control" placeholder="e.g. Nile Manufacturing"></div><div class="field" style="margin-top:12px"><label>Workspace / manager name</label><input id="managerInput" class="control" placeholder="Procurement Manager"></div><button id="saveSettings" class="btn" style="margin-top:12px">Save settings</button><p id="settingsMsg" class="small"></p><div class="section-head"><h2>Appearance</h2></div><p class="small">Choose the theme that works best for you.</p><button class="btn soft" id="settingsThemeToggle">☾ Switch light / dark mode</button></div><div class="card"><h3>Data management</h3><p class="small">Your quotations are saved with your account and come back when you sign in again on another device.</p><p class="small">Clearing removes the quotations from this account. Your account and profile stay as they are.</p><button id="clearData" class="btn danger" style="margin-top:14px">Clear all saved quotations</button></div></div><div class="card" id="firebaseCard" style="margin-top:17px;display:none"><div class="row"><div><h3>Firebase connection</h3><p class="small">Connect this workspace to Firebase to share it across devices. Accounts, sign-in and passwords live on the profile page.</p></div><span class="pill warn" id="firebaseBadge">NOT CONNECTED</span></div><div class="auth-status" id="firebaseStatus">Firebase is not configured. Local workspace mode is active.</div><div class="field"><label>Firebase Web App configuration (JSON)</label><textarea id="firebaseConfig" class="control" rows="5" placeholder='Paste your Firebase web app config JSON here'></textarea></div><button class="btn" id="connectFirebase" style="margin-top:10px">Connect Firebase</button><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><div id="legacyAuth" style="display:none"><div class="firebase-grid"><div class="field wide"><label>Company name (required when creating a new company account)</label><input id="authCompanyName" class="control" placeholder="Company legal or trading name"></div><div class="field"><label>Email address</label><input id="authEmail" class="control" type="email" placeholder="name@company.com" autocomplete="username"></div><div class="field"><label>Password</label><input id="authPassword" class="control" type="password" placeholder="Password" autocomplete="current-password"></div><div><button class="btn" id="signInBtn">Sign in</button> <button class="btn soft" id="createAccountBtn">Create account</button></div><div><button class="btn ghost" id="signOutBtn">Sign out</button> <button class="btn ghost" id="togglePasswordBtn" type="button">Show password</button></div><div class="field"><label>New password <small>(password reset only)</small></label><input id="authNewPassword" class="control" type="password" placeholder="New password" autocomplete="new-password"></div><div class="field"><label>Recovery code <small>(password reset only)</small></label><input id="authRecoveryCode" class="control" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div><button class="btn ghost" id="resetPasswordBtn" type="button">Reset password</button></div><p class="small muted" id="recoveryHint">A recovery code is shown once when an account is created here. Save it: it is the only way back in if the password is lost.</p></div></div><p class="small muted" id="authMessage">Connect Firebase, then create the first company owner account. Additional employee invitations require the secure Cloud Functions workflow included in this ZIP.</p><div class="auth-status" id="cloudDataStatus">Cloud database: not connected. Local browser storage is active.</div><p class="small muted">Account security note: locking this workspace is a local screen lock. Disabling or deleting a Firebase user account requires authorized administrator permissions and is not performed from this page.</p></div><div class="card" style="margin-top:17px"><h3>Analysis engine</h3><p class="small">Every figure comes from a deterministic operations-research model: mandatory requirement rules, min-max normalisation, weighted multi-criteria scoring, sensitivity analysis and an integer purchase-quantity model. Firebase Authentication manages sign-in and Cloud Firestore stores each company workspace after setup; no AI model, no machine learning and no external price feed are involved.</p><div class="notice" style="margin-top:13px">Connection status: <b>Local quotation storage.</b> This version does not claim to use live supplier, competitor or market data.</div></div></section><section class="page" id="team"><div class="page-intro"><div><span class="step-label">COMPANY TEAM</span><h2>Who works with you.</h2><p>Invite teammates to this company workspace, and see everyone who is already in it.</p></div></div><div class="card" style="margin-top:17px"><h3>Company team access</h3><p class="small">The company owner can generate a one-time invitation code for a teammate. The teammate signs in with their own email, then redeems the code to join this company workspace.</p><div class="firebase-grid" style="margin-top:14px"><div class="field"><label>Teammate email</label><input id="inviteEmail" class="control" type="email" placeholder="colleague@company.com"></div><div class="field"><label>Invitation code</label><input id="inviteCode" class="control" placeholder="Paste invitation code"></div><div><button class="btn" id="createInviteBtn">Generate invite</button></div><div><button class="btn soft" id="redeemInviteBtn">Join company</button></div></div><p class="small muted" id="teamMessage">Invitation actions require the included Firebase Cloud Functions to be deployed.</p></div></section>
 <div class="footer"><strong>QuoteLens</strong> · Smart Procurement Intelligence<br><span>Clear comparisons. Confident decisions.</span><br>© 2026 QuoteLens. All rights reserved.</div>
 </main></div><div class="lock-overlay" id="lockOverlay"><div class="lock-card"><div class="brand-mark">QL</div><h2>Workspace locked</h2><p class="small muted">Enter your account password to unlock this workspace.</p><input id="unlockPassword" class="control" type="password" placeholder="Account password"><button class="btn" id="unlockBtn" style="width:100%;margin-top:12px">Unlock workspace</button><p class="small" id="lockMessage"></p><p class="small muted">If you are using local mode, unlock returns to the workspace.</p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1413,7 +1439,7 @@ function unitLabel(q){return baseUnit(q.unit)}
 function compatible(a,b){return baseUnit(a.unit)===baseUnit(b.unit)}
 function groupQuotes(){let g={};quotes.forEach(q=>{let k=q.product.trim().toLowerCase()+'|'+baseUnit(q.unit);(g[k]??=[]).push(q)});return g}
 function status(q){let same=quotes.filter(x=>x.product.toLowerCase()===q.product.toLowerCase()&&compatible(x,q));if(same.length<2)return 'Only offer';let low=Math.min(...same.map(normalized));return Math.abs(normalized(q)-low)<1e-9?'Best price':normalized(q)>low*1.2?'Higher price':'Competitive'}
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',upload:'Upload quotations',suppliers:'Supplier directory',comparison:'Price comparison',analysis:'Smart analysis',reports:'Reports & export',settings:'Settings & data',profile:'Profile'})[id]||id;render();window.scrollTo(0,0)}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',upload:'Upload quotations',suppliers:'Supplier directory',comparison:'Price comparison',analysis:'Smart analysis',reports:'Reports & export',settings:'Settings & data',profile:'Profile',team:'Company team'})[id]||id;render();window.scrollTo(0,0)}
 document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>showPage(n.dataset.page)));
 document.getElementById('loadDemoData')?.addEventListener('click',loadDemoData);
 function render(){
@@ -2543,11 +2569,25 @@ if(currentLanguage==='ar') applyLanguage('ar');
     var codeInput = el('inviteCode');
     if (!createBtn || !joinBtn) return;
 
-    function say(text, ok) {
+    function say(text, ok, arabicText) {
       if (!msg) return;
-      msg.textContent = text || '';
+      msg.textContent = (arabicText && isArabic()) ? arabicText : (text || '');
       msg.className = 'small ' + (ok ? 'invite-ok' : 'muted');
       msg.style.color = ok ? '#1f6b4f' : '';
+    }
+    function failure(en, ar) {
+      var error = new Error(en);
+      error.ar = ar;
+      return error;
+    }
+    // Who consumed a code, so an owner pasting an old code learns what actually happened.
+    function usedBy(d, inv) {
+      var fallback = inv.invitedEmail || '';
+      if (!inv.usedBy) return Promise.resolve(fallback);
+      return d.collection('users').doc(inv.usedBy).get().then(function (doc) {
+        var data = doc.exists ? doc.data() : {};
+        return data.email || fallback;
+      }).catch(function () { return fallback; });
     }
     function fb() {
       try { return (window.firebase && firebase.apps && firebase.apps.length) ? firebase : null; } catch (e) { return null; }
@@ -2598,8 +2638,10 @@ if(currentLanguage==='ar') applyLanguage('ar');
       if (signedIn) {
         if (guestLine) guestLine.style.display = 'none';
         if (!msg || !msg.textContent || /Cloud Functions|invitation code for a teammate|Sign in to your company account/i.test(msg.textContent)) {
-          say('Generate a code and share it with your teammate. Each code works once and expires in 7 days.');
+          say('Generate a code and share it with your teammate. Each code works once and expires in 7 days.',
+            false, 'أنشئ رمزًا وشاركه مع زميلك. يعمل كل رمز مرة واحدة وينتهي خلال 7 أيام.');
         }
+        loadMembers(false);
         return;
       }
       if (!guestLine) {
@@ -2704,7 +2746,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
         });
       }).then(function () {
         if (codeInput) codeInput.value = made;
-        say('Invitation code ' + made + ' \u2014 send it to ' + email + '. It works once, only for that address, and expires in 7 days.', true);
+        showCodeOwner(email, false);
+        say('Invitation code ' + made + ' \u2014 send it to ' + email + '. It works once, only for that address, and expires in 7 days.', true,
+          'رمز الدعوة ' + made + ' \u2014 أرسله إلى ' + email + '. يعمل مرة واحدة، لهذا العنوان فقط، وينتهي خلال 7 أيام.');
         copy(made);
       }).catch(function (e) {
         say((e && e.message) || 'Could not create the invitation. Nothing was changed.');
@@ -2722,33 +2766,212 @@ if(currentLanguage==='ar') applyLanguage('ar');
       var ref = d.collection('invites').doc(entered);
       say('Checking the code\u2026', true);
       ref.get().then(function (snap) {
-        if (!snap.exists) throw new Error('That invitation code does not exist. Check it and try again.');
-        var inv = snap.data();
-        if (inv.used) throw new Error('That invitation code has already been used.');
-        var invited = String(inv.invitedEmail || '').toLowerCase();
-        var mine = String(u.email || '').toLowerCase();
-        if (invited && invited !== mine) {
-          throw new Error('This code was issued to ' + inv.invitedEmail + '. Sign in with that address to join.');
+        if (!snap.exists) {
+          throw failure('That invitation code does not exist. Check it and try again.',
+            'رمز الدعوة غير موجود. تحقق منه وحاول مرة أخرى.');
         }
-        var exp = null;
-        try { exp = inv.expiresAt && inv.expiresAt.toDate ? inv.expiresAt.toDate() : (inv.expiresAt ? new Date(inv.expiresAt) : null); } catch (e) {}
-        if (exp && exp.getTime() < Date.now()) throw new Error('That invitation code has expired.');
-        return d.collection('users').doc(u.uid).set({
-          companyId: inv.companyId, role: 'member', inviteCode: entered,
-          displayName: u.displayName || inv.invitedEmail || u.email, email: u.email
-        }, { merge: true }).then(function () {
-          return ref.update({ used: true, usedBy: u.uid, usedAt: stamp() });
-        }).then(function () { return inv.companyId; });
+        var inv = snap.data();
+        return d.collection('users').doc(u.uid).get().then(function (mineDoc) {
+          var mineData = mineDoc.exists ? mineDoc.data() : {};
+          if (mineData.companyId && inv.companyId && mineData.companyId === inv.companyId) {
+            throw failure('You are already a member of this company workspace, so there is nothing to join.',
+              'أنت عضو بالفعل في مساحة عمل هذه الشركة، فلا حاجة للانضمام.');
+          }
+          if (inv.used) {
+            return usedBy(d, inv).then(function (who) {
+              if (who) {
+                throw failure('That invitation code was already used by ' + who + '. Ask the owner for a new code.',
+                  'رمز الدعوة هذا استخدمه ' + who + ' من قبل. اطلب من مالك الشركة رمزًا جديدًا.');
+              }
+              throw failure('That invitation code has already been used. Ask the owner for a new code.',
+                'رمز الدعوة هذا استخدم من قبل. اطلب من مالك الشركة رمزًا جديدًا.');
+            });
+          }
+          var invited = String(inv.invitedEmail || '').toLowerCase();
+          var mine = String(u.email || '').toLowerCase();
+          if (invited && invited !== mine) {
+            throw failure('This code was issued to ' + inv.invitedEmail + '. Sign in with that address to join.',
+              'صدر هذا الرمز إلى ' + inv.invitedEmail + '. سجّل الدخول بهذا العنوان للانضمام.');
+          }
+          var exp = null;
+          try { exp = inv.expiresAt && inv.expiresAt.toDate ? inv.expiresAt.toDate() : (inv.expiresAt ? new Date(inv.expiresAt) : null); } catch (e) {}
+          if (exp && exp.getTime() < Date.now()) {
+            throw failure('That invitation code has expired. Ask the owner for a new code.',
+              'انتهت صلاحية رمز الدعوة. اطلب من مالك الشركة رمزًا جديدًا.');
+          }
+          return d.collection('users').doc(u.uid).set({
+            companyId: inv.companyId, role: 'member', inviteCode: entered,
+            displayName: u.displayName || inv.invitedEmail || u.email, email: u.email
+          }, { merge: true }).then(function () {
+            return ref.update({ used: true, usedBy: u.uid, usedAt: stamp() });
+          }).then(function () { return inv.companyId; });
+        });
       }).then(function () {
-        say('You joined the company workspace.', true);
+        say('You joined the company workspace.', true, 'انضممت إلى مساحة عمل الشركة.');
+        loadMembers(true);
         if (typeof loadCompanyWorkspace === 'function') return loadCompanyWorkspace(u);
         return null;
       }).then(function () {
         if (typeof window.qlReloadProfile === 'function') window.qlReloadProfile();
       }).catch(function (e) {
-        say((e && e.message) || 'Could not join that company. Nothing was changed.');
+        say((e && e.message) || 'Could not join that company. Nothing was changed.', false, e && e.ar);
       });
     });
+
+    // ---- which address a code belongs to -------------------------------------------
+    var codeOwnerNote = null;
+    function ownerNote() {
+      if (codeOwnerNote && document.body.contains(codeOwnerNote)) return codeOwnerNote;
+      if (!codeInput) return null;
+      codeOwnerNote = document.createElement('div');
+      codeOwnerNote.id = 'qlCodeOwner';
+      codeOwnerNote.className = 'small muted';
+      codeOwnerNote.style.display = 'none';
+      codeOwnerNote.style.marginTop = '6px';
+      var host = codeInput.closest('.field') || codeInput.parentNode;
+      if (host && host.parentNode) host.parentNode.insertBefore(codeOwnerNote, host.nextSibling);
+      else if (codeInput.parentNode) codeInput.parentNode.appendChild(codeOwnerNote);
+      return codeOwnerNote;
+    }
+    function showCodeOwner(email, used) {
+      var note = ownerNote();
+      if (!note) return;
+      if (!email) { note.style.display = 'none'; note.textContent = ''; return; }
+      note.style.display = '';
+      if (isArabic()) {
+        note.textContent = used
+          ? 'هذا الرمز صادر إلى ' + email + ' واستُخدم بالفعل.'
+          : 'هذا الرمز صادر إلى ' + email + ' فقط.';
+      } else {
+        note.textContent = used
+          ? 'This code was issued to ' + email + ' and has already been used.'
+          : 'This code was issued to ' + email + ' only.';
+      }
+    }
+    function lookupCode() {
+      var d = store();
+      var code = (codeInput && codeInput.value || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      if (!d || code.length < 4) { showCodeOwner(''); return; }
+      d.collection('invites').doc(code).get().then(function (snap) {
+        if (!snap.exists) { showCodeOwner(''); return; }
+        var inv = snap.data();
+        showCodeOwner(inv.invitedEmail || '', !!inv.used);
+      }).catch(function () { showCodeOwner(''); });
+    }
+    if (codeInput) {
+      codeInput.addEventListener('change', lookupCode);
+      codeInput.addEventListener('blur', lookupCode);
+    }
+
+    // ---- who is in this company workspace ------------------------------------------
+    var membersBox = null;
+    var lastMembersLoad = 0;
+    var lastMembers = null;
+
+    function membersStyle() {
+      if (el('qlMembersStyle')) return;
+      var style = document.createElement('style');
+      style.id = 'qlMembersStyle';
+      style.textContent = '.ql-members{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}'
+        + '.ql-members-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}'
+        + '.ql-members-head b{font-size:13px}'
+        + '.ql-members-list{display:flex;flex-direction:column;gap:8px}'
+        + '.ql-member{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;'
+        + 'border:1px solid var(--line);border-radius:10px}'
+        + '.ql-member-main{display:flex;flex-direction:column;gap:2px;min-width:0}'
+        + '.ql-member-main b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+        + '.ql-member-main .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+        + 'body.dark .ql-member{border-color:#26354f}';
+      document.head.appendChild(style);
+    }
+
+    function membersCard() {
+      if (membersBox && document.body.contains(membersBox)) return membersBox;
+      var anchorNode = msg || joinBtn;
+      var card = anchorNode && anchorNode.closest ? anchorNode.closest('.card') : null;
+      if (!card) return null;
+      membersStyle();
+      membersBox = document.createElement('div');
+      membersBox.id = 'qlTeamMembers';
+      membersBox.className = 'ql-members';
+      membersBox.style.display = 'none';
+      membersBox.innerHTML = '<div class="ql-members-head"><b></b><span class="pill blue" id="qlTeamCount"></span></div>'
+        + '<div id="qlTeamList" class="ql-members-list"></div>';
+      card.appendChild(membersBox);
+      return membersBox;
+    }
+
+    function memberRow(member) {
+      var owner = member.role === 'owner';
+      var row = document.createElement('div');
+      row.className = 'ql-member';
+      var main = document.createElement('div');
+      main.className = 'ql-member-main';
+      var name = document.createElement('b');
+      name.textContent = member.name || member.email || '';
+      var email = document.createElement('span');
+      email.className = 'small muted';
+      email.textContent = member.email || '';
+      main.appendChild(name);
+      main.appendChild(email);
+      var tag = document.createElement('span');
+      tag.className = 'pill ' + (owner ? 'blue' : '');
+      tag.textContent = owner ? (isArabic() ? 'المالك' : 'Owner') : (isArabic() ? 'عضو' : 'Member');
+      row.appendChild(main);
+      row.appendChild(tag);
+      return row;
+    }
+
+    function renderMembers(list) {
+      var box = membersCard();
+      if (!box) return;
+      lastMembers = list;
+      if (!list || !list.length) { box.style.display = 'none'; return; }
+      var owners = list.filter(function (item) { return item.role === 'owner'; });
+      var sorted = owners.concat(list.filter(function (item) { return item.role !== 'owner'; }));
+      box.style.display = '';
+      box.querySelector('.ql-members-head b').textContent = isArabic() ? 'أعضاء الفريق' : 'Team members';
+      el('qlTeamCount').textContent = String(sorted.length);
+      var listNode = el('qlTeamList');
+      listNode.innerHTML = '';
+      sorted.forEach(function (item) { listNode.appendChild(memberRow(item)); });
+    }
+
+    function loadMembers(force) {
+      var u = user(), d = store();
+      if (!u || !d) { renderMembers([]); return; }
+      var now = Date.now();
+      if (!force && now - lastMembersLoad < 15000) return;
+      lastMembersLoad = now;
+      d.collection('users').doc(u.uid).get().then(function (doc) {
+        var data = doc.exists ? doc.data() : {};
+        if (!data.companyId) return null;
+        return d.collection('users').where('companyId', '==', data.companyId).get().then(function (snap) {
+          var list = [];
+          snap.forEach(function (item) {
+            var row = item.data();
+            list.push({
+              id: item.id,
+              name: row.displayName || row.name || '',
+              email: row.email || '',
+              role: row.role === 'owner' ? 'owner' : 'member',
+            });
+          });
+          list.sort(function (a, b) {
+            if (a.role !== b.role) return a.role === 'owner' ? -1 : 1;
+            return String(a.name || a.email).localeCompare(String(b.name || b.email));
+          });
+          renderMembers(list);
+        });
+      }).catch(function () { renderMembers([]); });
+    }
+
+    var teamLangBtn = el('languageToggle');
+    if (teamLangBtn) {
+      teamLangBtn.addEventListener('click', function () {
+        setTimeout(function () { if (lastMembers) renderMembers(lastMembers); }, 120);
+      });
+    }
 
     // Remove the leftover engineering wording from the settings screen.
     function tidy() {
@@ -2782,6 +3005,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
       window.showPage = function (id) {
         originalShow.apply(this, arguments);
         if (id === 'settings') { tidy(); setTimeout(paintTeamState, 60); }
+        if (id === 'team') { setTimeout(function () { paintTeamState(); loadMembers(true); }, 80); }
       };
     }
     (function listen(attempt) {
@@ -4990,6 +5214,11 @@ if(currentLanguage==='ar') applyLanguage('ar');
  "This browser will not take a dropped file. Use browse files instead.": "هذا المتصفح لا يقبل الملفات المسحوبة. استخدم تصفح الملفات.",
  "Cloud database: not available yet. Browser storage is active.": "قاعدة البيانات السحابية غير متاحة بعد. التخزين في المتصفح يعمل.",
  "Your session has ended. Sign in again below.": "انتهت جلستك. سجّل الدخول مرة أخرى أدناه.",
+ "Company team": "فريق الشركة",
+ "Team": "الفريق",
+ "Who works with you.": "من يعمل معك.",
+ "Invite teammates to this company workspace, and see everyone who is already in it.": "ادعُ زملاءك إلى مساحة عمل الشركة، واعرف كل من هو عضو فيها بالفعل.",
+ "COMPANY TEAM": "فريق الشركة",
  "Notifications": "الإشعارات",
  "Expand sidebar": "توسيع الشريط الجانبي",
  "1 view": "عرض واحد",
@@ -5141,24 +5370,6 @@ if(currentLanguage==='ar') applyLanguage('ar');
   else schedule();
   setTimeout(apply, 800);
   setTimeout(apply, 2000);
-})();
-</script>
-<script>
-(function () {
-  try {
-    if (sessionStorage.getItem('ql-build-checked')) return;
-    sessionStorage.setItem('ql-build-checked', '1');
-  } catch (e) {}
-  var meta = document.querySelector('meta[name="ql-build"]');
-  if (!meta || !window.fetch) return;
-  var here = meta.getAttribute('content');
-  fetch(location.pathname, { cache: 'no-store', headers: { Range: 'bytes=0-2047' } })
-    .then(function (response) { return response.text(); })
-    .then(function (text) {
-      var found = text.match(/name="ql-build" content="([^"]+)"/);
-      if (found && found[1] && found[1] !== here) location.replace(location.pathname + '?v=' + found[1]);
-    })
-    .catch(function () {});
 })();
 </script>
 </body></html>
