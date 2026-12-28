@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="6f89d060c677"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="b078ac66749c"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2427,6 +2427,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
       resetSent: 'Reset email sent. Open the link in it to choose a new password.',
       resetLocal: 'This account lives in this browser, so recovery uses its recovery code: Settings & data → Account & authentication → Reset password.',
       createNote: 'Creating an account opens a company workspace for you. Save the recovery code it shows you.',
+      restoring: 'Restoring your account…',
+      restoreFailed: 'Your session could not be restored. Sign in again below.',
       name: 'Name', confirm: 'Confirm password', show: 'Show', hide: 'Hide',
       errName: 'Enter your name.', errEmailEmpty: 'Enter your email address.',
       errEmail: 'That email address does not look right.', errPasswordEmpty: 'Choose a password.',
@@ -2451,6 +2453,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
       resetSent: 'تم إرسال رسالة إعادة التعيين. افتح الرابط بداخلها لاختيار كلمة مرور جديدة.',
       resetLocal: 'هذا الحساب محفوظ في هذا المتصفح، والاستعادة تتم برمز الاستعادة: الإعدادات والبيانات ← الحساب ← إعادة تعيين كلمة المرور.',
       createNote: 'إنشاء حساب يفتح مساحة عمل لشركتك. احفظ رمز الاستعادة الذي سيظهر لك.',
+      restoring: 'جارٍ استعادة حسابك…',
+      restoreFailed: 'تعذّر استعادة الجلسة. سجّل الدخول من جديد بالأسفل.',
       name: 'الاسم', confirm: 'تأكيد كلمة المرور', show: 'إظهار', hide: 'إخفاء',
       errName: 'اكتب اسمك.', errEmailEmpty: 'اكتب بريدك الإلكتروني.',
       errEmail: 'صيغة البريد الإلكتروني غير صحيحة.', errPasswordEmpty: 'اختر كلمة مرور.',
@@ -2496,9 +2500,18 @@ if(currentLanguage==='ar') applyLanguage('ar');
   }
   function setEntryChoice(value) {
     try {
-      if (value) localStorage.setItem('ql_entry', value);
+      if (value === 'account') localStorage.setItem('ql_entry', 'account');
       else localStorage.removeItem('ql_entry');
     } catch (e) {}
+  }
+  // Guest is a per-tab decision, never a device-wide flag: another tab, or a later reload of
+  // another tab, can never read it and can never be dragged into a guest workspace.
+  function guestTab() {
+    try { return sessionStorage.getItem('ql_guest_tab') === '1'; } catch (e) { return false; }
+  }
+  function setGuestTab(on) {
+    try { if (on) sessionStorage.setItem('ql_guest_tab', '1'); else sessionStorage.removeItem('ql_guest_tab'); } catch (e) {}
+    try { if (localStorage.getItem('ql_entry') === 'guest') localStorage.removeItem('ql_entry'); } catch (e) {}
   }
   // A guest's work should follow them into a real account. The marker says this tab is
   // carrying a guest session, so a plain sign-in never pulls one account's data into another.
@@ -2617,7 +2630,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     signinMsg(t('working'));
     if (el('signInBtn')) el('signInBtn').click();
     waitForSession(9000).then(function (ok) {
-      if (ok) { setEntryChoice('account'); hideScreen(); return; }
+      if (ok) { setEntryChoice('account'); setGuestTab(false); hideScreen(); return; }
       var hint = (el('authMessage') && el('authMessage').textContent) || '';
       signinMsg(hint || t('failed'));
     });
@@ -2690,7 +2703,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     signupMsg(t('working'));
     if (el('createAccountBtn')) el('createAccountBtn').click();
     waitForSession(9000).then(function (ok) {
-      if (ok) setEntryChoice('account');
+      if (ok) { setEntryChoice('account'); setGuestTab(false); }
       if (!ok) {
         var hint = (el('authMessage') && el('authMessage').textContent) || '';
         signupMsg(hint || t('failed'));
@@ -2741,7 +2754,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   function guest() {
     if (cloudUser()) return;                 // a real account is already signed in
     if (entryChoice() === 'account') return; // never overwrite a remembered account
-    setEntryChoice('guest');
+    setGuestTab(true);
     markCarry();
     hideScreen();
     try {
@@ -2755,6 +2768,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   // session) and always lands on the login screen, never on a page that still looks signed in.
   function signOutEverywhere() {
     setEntryChoice('');
+    setGuestTab(false);
     endCarry();
     try { if (typeof QLAuth !== 'undefined' && QLAuth.signOut) QLAuth.signOut(); } catch (e) {}
     try {
@@ -2787,20 +2801,27 @@ if(currentLanguage==='ar') applyLanguage('ar');
   // Boot: the workspace only opens for a real account, or after the guest choice was made
   // on purpose. A browser session the app creates on its own is not a sign-in.
   hideWelcome();
-  // Order: a live account always wins, then a remembered account entry, then a remembered
-  // guest choice, and only then the login screen. A guest flag can never demote an account.
+  // Order: a live account wins; an explicit guest choice made in THIS tab comes next; then,
+  // while an account may still be restoring, the login screen with a waiting note. A guest
+  // workspace is never entered on its own, on any path.
+  var restoring = false;
+  var startedAt = Date.now();
   function decideEntry() {
-    if (cloudUser()) { setEntryChoice('account'); return hideScreen(); }
-    if (entryChoice() === 'account') return hideScreen();
-    if (entryChoice() === 'guest') { markCarry(); return hideScreen(); }
+    if (cloudUser()) { setEntryChoice('account'); setGuestTab(false); return hideScreen(); }
+    if (guestTab()) { markCarry(); return hideScreen(); }
     setMode(false);
     showScreen();
     paintText();
+    if (entryChoice() === 'account') {
+      restoring = true;
+      signinMsg(t('restoring'));
+    }
   }
   decideEntry();
-  [700, 1800, 3500, 6500].forEach(function (ms) {
+  [700, 1800, 3500, 6500, 10000].forEach(function (ms) {
     setTimeout(function () {
-      if (cloudUser()) { setEntryChoice('account'); hideScreen(); }
+      if (cloudUser()) { restoring = false; setEntryChoice('account'); setGuestTab(false); hideScreen(); }
+      else if (restoring && Date.now() - startedAt > 11000) { restoring = false; signinMsg(t('restoreFailed')); }
     }, ms);
   });
   if (window.firebase && firebase.auth) {
@@ -2875,6 +2896,21 @@ if(currentLanguage==='ar') applyLanguage('ar');
     var name = cache.name || (user && (user.displayName || '')) || '';
     var email = (user && user.email) || '';
     if (!user) {
+      var guestTab = false;
+      try { guestTab = sessionStorage.getItem('ql_guest_tab') === '1'; } catch (e) {}
+      if (!guestTab) {
+        // An account may still be restoring, so never present a guest profile on its own.
+        if (el('profileName')) el('profileName').textContent = 'Loading your account\u2026';
+        if (el('profileEmail')) el('profileEmail').textContent = '';
+        if (el('profileRole')) el('profileRole').style.display = 'none';
+        if (el('profileUpsell')) el('profileUpsell').style.display = 'none';
+        if (el('profileEditBtn')) el('profileEditBtn').style.display = 'none';
+        if (el('profileModeBadge')) el('profileModeBadge').style.display = 'none';
+        paintAvatar(el('profileAvatar'), '', '');
+        paintAvatar(el('profilePreviewAvatar'), '', '');
+        return;
+      }
+      if (el('profileRole')) el('profileRole').style.display = '';
       // A browser session is not an account: never show an address the user did not type.
       name = cache.name || 'Guest';
       email = cache.name ? 'Browser account on this device' : 'Your quotations stay in this browser';
