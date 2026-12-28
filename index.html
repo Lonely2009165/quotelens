@@ -622,30 +622,87 @@ body.rtl .ql-auth{--slide:-1}
 .ql-auth-outline{margin-top:8px;border:2px solid #ffffffb0;background:transparent;color:#fff;border-radius:12px;
   padding:12px 30px;font-weight:800;letter-spacing:.3px;cursor:pointer;transition:.2s}
 .ql-auth-outline:hover{background:#ffffff1f;border-color:#fff}
-.ql-auth-lang{position:absolute;top:18px;inset-inline-end:22px;z-index:40;background:#fff;border:1px solid var(--line);
-  border-radius:10px;padding:8px 14px;color:var(--ink);font-weight:700;cursor:pointer;box-shadow:0 6px 16px #14243d14}
-.ql-auth-brand{position:absolute;top:18px;inset-inline-start:24px;z-index:40;display:flex;align-items:center;gap:10px}
+.ql-auth-head{position:absolute;top:0;inset-inline:0;z-index:40;display:flex;align-items:center;justify-content:space-between;
+  gap:14px;padding:16px 20px}
+.ql-auth-lang{flex:0 0 auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--ink);
+  font-weight:700;cursor:pointer;box-shadow:0 6px 16px #14243d14}
+.ql-auth-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.ql-auth-brand-text{min-width:0}
+.ql-auth-brand b{color:var(--ink)}
 .ql-auth-brand .ql-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(140deg,#3567e8,#14243d);
   color:#fff;display:grid;place-items:center;font-weight:900;letter-spacing:-.5px}
 .ql-auth-brand b{font-size:17px;letter-spacing:-.4px}
 .ql-auth-brand b span{color:#3567e8}
 .ql-auth-brand small{display:block;font-size:9px;letter-spacing:1.6px;color:var(--muted);font-weight:700}
-.ql-auth-mobile-switch{display:none;align-self:center;background:none;border:0;color:#3567e8;font-weight:700;
-  font-size:13px;cursor:pointer;padding:4px}
+.ql-auth-mobile-switch{display:none;align-self:stretch;background:none;border:0;color:#3567e8;font-weight:700;
+  font-size:14px;cursor:pointer;padding:12px 8px;margin-top:2px}
+@media (max-width:520px){
+  .ql-auth-head{padding:12px 14px;gap:10px}
+  .ql-auth-brand{gap:8px}
+  .ql-auth-brand .ql-mark{width:32px;height:32px;border-radius:10px;font-size:13px}
+  .ql-auth-brand b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ql-auth-brand small{display:none}
+  .ql-auth-lang{padding:7px 12px;font-size:13px}
+}
 @media (max-width:820px){
-  .ql-auth{padding:14px 12px;align-items:flex-start}
-  .ql-auth-card{min-height:0;border-radius:20px;margin:56px 0 24px}
-  .ql-auth-form{position:relative;width:100%;padding:26px 22px 30px;transform:none!important;opacity:1!important;z-index:1!important}
+  .ql-auth{padding:10px 12px 24px;align-items:flex-start;flex-direction:column;gap:0}
+  .ql-auth-head{position:static;width:100%;padding:6px 4px 12px}
+  .ql-auth-card{min-height:0;border-radius:22px;margin:0 0 18px;width:100%;display:flex;flex-direction:column}
+  .ql-auth-overlay{position:relative;inset:auto;order:-1;width:100%;height:236px;
+    transform:none;border-start-start-radius:0;border-start-end-radius:0;
+    border-end-start-radius:56px;border-end-end-radius:56px}
+  .ql-auth-card.is-create .ql-auth-overlay{transform:none;border-start-start-radius:0;border-start-end-radius:0;
+    border-end-start-radius:56px;border-end-end-radius:56px}
+  .ql-auth-panel{transition:transform .5s ease-in-out,opacity .35s ease;padding:24px 22px}
+  .ql-panel-right{transform:translateX(0);opacity:1}
+  .ql-panel-left{transform:translateX(calc(var(--slide) * 100%));opacity:0}
+  .ql-auth-card.is-create .ql-panel-right{transform:translateX(calc(var(--slide) * -100%));opacity:0}
+  .ql-auth-card.is-create .ql-panel-left{transform:translateX(0);opacity:1}
+  .ql-auth-form{position:relative;width:100%;padding:24px 22px 28px;z-index:1;
+    animation:qlFormIn .45s ease both}
+  .ql-auth-card.is-create .ql-auth-signin,
+  .ql-auth-card.is-create .ql-auth-signup,
+  .ql-auth-form{transform:none;opacity:1}
   .ql-auth-card:not(.is-create) .ql-auth-signup{display:none}
   .ql-auth-card.is-create .ql-auth-signin{display:none}
-  .ql-auth-overlay{display:none}
   .ql-auth-form h2{font-size:24px}
+  .ql-auth-panel h2{font-size:23px}
+  .ql-auth-panel p{font-size:13px;max-width:280px}
+  .ql-auth-outline{padding:10px 24px;font-size:13.5px}
   .ql-auth-mobile-switch{display:inline-block}
 }
+@keyframes qlFormIn{from{opacity:0;transform:translateX(calc(var(--slide) * 20px))}to{opacity:1;transform:none}}
+body.dark .ql-auth{background:radial-gradient(120% 120% at 50% 0%,#1b2c48 0%,#101a2c 58%,#0a1322 100%)}
+body.dark .ql-auth-card{background:var(--surface);border:1px solid var(--line);
+  box-shadow:0 30px 70px #00000066,0 2px 6px #00000040}
+body.dark .ql-auth-form{background:var(--surface)}
+body.dark .ql-auth-form h2{color:var(--ink)}
+body.dark .ql-auth-lede{color:var(--muted)}
+body.dark .ql-auth-field label{color:#9fb0c9}
+body.dark .ql-auth-field input{background:#111e31;border-color:var(--line);color:var(--ink)}
+body.dark .ql-auth-field input:focus{background:#0d1a2b;border-color:#4d7bf0;box-shadow:0 0 0 4px #3567e82e}
+body.dark .ql-auth-field input::placeholder{color:#7f8ea6}
+body.dark .ql-auth-forgot{color:#8fb0ff}
+body.dark .ql-auth-primary{background:#3f6ff0;box-shadow:0 10px 22px #06102499}
+body.dark .ql-auth-primary:hover{background:#3567e8}
+body.dark .ql-auth-guest{color:var(--muted)}
+body.dark .ql-auth-guest:hover{color:var(--ink)}
+body.dark .ql-auth-msg{background:#2a2418;border-color:#4a3f22;color:#f0d9a4}
+body.dark .ql-auth-msg.ok{background:#16342a;border-color:#255c47;color:#9fe0c4}
+body.dark .ql-auth-overlay{background:linear-gradient(145deg,#2f5ce0 0%,#1e3a86 45%,#0c1930 100%)}
+body.dark .ql-auth-overlay::after{background:radial-gradient(circle,#7fa6ff44,transparent 65%)}
+body.dark .ql-auth-panel h2{color:#fff}
+body.dark .ql-auth-panel p{color:#c6d6f3}
+body.dark .ql-auth-outline{border-color:#ffffff8f;color:#fff}
+body.dark .ql-auth-outline:hover{background:#ffffff1f}
+body.dark .ql-auth-lang{background:var(--surface-soft);border-color:var(--line);color:var(--ink);box-shadow:none}
+body.dark .ql-auth-brand small{color:var(--muted)}
 </style>
 <div class="ql-auth" id="loginScreen" role="dialog" aria-modal="true" aria-label="QuoteLens sign in">
-  <div class="ql-auth-brand"><div class="ql-mark">QL</div><div><b>Quote<span>Lens</span></b><small>PROCUREMENT INTELLIGENCE</small></div></div>
-  <button class="ql-auth-lang" id="qlAuthLang" type="button">العربية</button>
+  <div class="ql-auth-head">
+    <div class="ql-auth-brand"><div class="ql-mark">QL</div><div class="ql-auth-brand-text"><b>Quote<span>Lens</span></b><small>PROCUREMENT INTELLIGENCE</small></div></div>
+    <button class="ql-auth-lang" id="qlAuthLang" type="button">العربية</button>
+  </div>
 
   <div class="ql-auth-card" id="qlAuthCard">
     <form class="ql-auth-form ql-auth-signin" id="qlSigninForm" autocomplete="on" novalidate>
@@ -2055,6 +2112,54 @@ if(currentLanguage==='ar') applyLanguage('ar');
     window.addEventListener('drop', function (e) { if (!label.contains(e.target)) e.preventDefault(); });
   })();
 
+  // ---- Excel import: the spreadsheet reader comes from a CDN -----------------------
+  // If that request is blocked (a phone on a restricted network, a flaky CDN) an .xlsx
+  // import used to fail with nothing on screen. Try two more sources, then say plainly
+  // what went wrong instead of leaving the user staring at the drop zone.
+  (function guardExcelImport() {
+    var input = el('fileInput');
+    if (!input) return;
+    var loading = null;
+    function isExcel(name) { return /\.(xlsx|xls)$/i.test(String(name || '')); }
+    function loadReader() {
+      if (window.XLSX) return Promise.resolve(true);
+      if (loading) return loading;
+      var sources = [
+        'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+      ];
+      loading = new Promise(function (resolve) {
+        var index = 0;
+        (function next() {
+          if (window.XLSX) return resolve(true);
+          if (index >= sources.length) return resolve(false);
+          var script = document.createElement('script');
+          script.src = sources[index++];
+          script.onload = function () { resolve(!!window.XLSX); };
+          script.onerror = next;
+          document.head.appendChild(script);
+        })();
+      });
+      return loading;
+    }
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      if (!file || !isExcel(file.name) || window.XLSX) return;
+      say('Loading the spreadsheet reader for ' + file.name + '\u2026');
+      loadReader().then(function (ok) {
+        if (ok) {
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          return;
+        }
+        var msg = el('importMsg');
+        var text = 'Could not read ' + file.name + ': the spreadsheet library did not load. '
+          + 'Check the connection and try again, or open the file in Excel and save it as CSV, then import that.';
+        if (msg) msg.innerHTML = '<span>\u26a0</span><p>' + text + '</p>';
+        say(text);
+      });
+    }, true);
+  })();
+
   // ---- start ---------------------------------------------------------------------
   try {
     if (localStorage.getItem('ql_sidebar_collapsed') === null && window.innerWidth <= 720 && typeof setSidebarCollapsed === 'function') {
@@ -2168,6 +2273,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
     card.classList.toggle('is-create', !!create);
     signinMsg('');
     signupMsg('');
+    if (window.innerWidth <= 820) {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    }
   }
 
   function waitForSession(ms) {
