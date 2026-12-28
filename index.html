@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="650b72c7d7ab"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="aa73f33addf3"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -4158,11 +4158,13 @@ if(currentLanguage==='ar') applyLanguage('ar');
 
 </script>
 <script>
-/* QuoteLens: edit an existing offer.
+/* QuoteLens: edit an existing offer, and keep a change history for every offer.
  *
  * Every place that lists offers gets an edit action that opens the same manual-entry form on the
  * Upload page, filled with that offer's values. Submitting there updates the stored record instead
- * of adding a new one, then re-renders, which re-runs the analysis and the ranking.
+ * of adding a new one, then re-renders, which re-runs the analysis and the ranking. Each save also
+ * appends the changed fields to the offer's own history, which the History action shows newest
+ * first. The comparison and the ranking keep reading the current values only.
  */
 (function () {
   'use strict';
@@ -4173,11 +4175,37 @@ if(currentLanguage==='ar') applyLanguage('ar');
   var headingHtml = '';
   var formMessage = '';
 
-  function t(en, ar) {
-    var arabic = document.body && document.body.classList.contains('rtl');
-    return arabic ? ar : en;
-  }
+  var FIELDS = [
+    ['supplier', 'Supplier', 'المورد'],
+    ['product', 'Product', 'المنتج'],
+    ['quantity', 'Quantity', 'الكمية'],
+    ['unit', 'Unit', 'الوحدة'],
+    ['packSize', 'Units per pack', 'عدد الوحدات في العبوة'],
+    ['price', 'Total price', 'السعر الإجمالي'],
+    ['delivery', 'Delivery days', 'أيام التسليم'],
+    ['paymentTerms', 'Payment terms', 'شروط الدفع'],
+    ['specificationMatch', 'Specification match', 'مطابقة المواصفات'],
+    ['notes', 'Notes', 'ملاحظات'],
+  ];
+  var UNIT_LABEL = {
+    piece: ['Piece', 'قطعة'], box: ['Box', 'صندوق'], carton: ['Carton', 'كرتونة'],
+    kg: ['Kilogram (kg)', 'كيلوجرام (كجم)'], g: ['Gram (g)', 'جرام (جم)'],
+    liter: ['Liter (L)', 'لتر'], ml: ['Milliliter (ml)', 'مليلتر'],
+    meter: ['Meter (m)', 'متر'], cm: ['Centimeter (cm)', 'سنتيمتر'],
+  };
+  var TERMS_LABEL = {
+    advance: ['Advance payment', 'دفع مقدم'],
+    net30: ['Net 30 days', 'صافي 30 يومًا'],
+    net60: ['Net 60 days', 'صافي 60 يومًا'],
+  };
+
+  function arabic() { return !!(document.body && document.body.classList.contains('rtl')); }
+  function t(en, ar) { return arabic() ? ar : en; }
   function el(id) { return document.getElementById(id); }
+  function escHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
   function quoteIndex(id) {
     for (var i = 0; i < quotes.length; i += 1) {
       if (String(quotes[i].id) === String(id)) return i;
@@ -4202,7 +4230,24 @@ if(currentLanguage==='ar') applyLanguage('ar');
       + 'border:1px solid rgba(65,105,232,.35);background:rgba(65,105,232,.08);border-radius:12px}'
       + '.ql-edit-bar b{font-size:13px}'
       + '.ql-edit-bar .ql-edit-bar-text{font-size:12px;color:var(--muted)}'
-      + 'body.dark .ql-edit-bar{background:rgba(120,160,255,.12);border-color:rgba(120,160,255,.4)}';
+      + 'body.dark .ql-edit-bar{background:rgba(120,160,255,.12);border-color:rgba(120,160,255,.4)}'
+      + '.ql-hist-overlay{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;'
+      + 'padding:16px;background:rgba(12,22,38,.5)}'
+      + '.ql-hist-card{background:var(--surface);color:var(--ink);border-radius:16px;width:min(560px,100%);'
+      + 'max-height:82vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(12,22,38,.35);overflow:hidden}'
+      + '.ql-hist-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px;'
+      + 'border-bottom:1px solid var(--line)}'
+      + '.ql-hist-head b{font-size:15px}'
+      + '.ql-hist-list{overflow:auto;padding:6px 18px 18px}'
+      + '.ql-hist-item{padding:12px 0;border-bottom:1px solid var(--line)}'
+      + '.ql-hist-item:last-child{border-bottom:0}'
+      + '.ql-hist-when{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}'
+      + '.ql-hist-line{font-size:13px;line-height:1.7}'
+      + '.ql-hist-line b{font-weight:700}'
+      + '.ql-hist-arrow{color:var(--muted);margin:0 6px}'
+      + '.ql-hist-empty{padding:22px 0;text-align:center;color:var(--muted);font-size:13px}'
+      + 'body.dark .ql-hist-card{background:#16233a;color:#e8eefb}'
+      + 'body.dark .ql-hist-head,body.dark .ql-hist-item{border-color:#26354f}';
     document.head.appendChild(style);
   }
 
@@ -4216,19 +4261,36 @@ if(currentLanguage==='ar') applyLanguage('ar');
     return button;
   }
 
+  function historyButton(id) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ql-edit';
+    button.setAttribute('data-ql-history', String(id));
+    button.textContent = t('History', 'السجل');
+    return button;
+  }
+
   function decorateRecent() {
     var body = el('recentRows');
     if (!body) return;
     Array.prototype.forEach.call(body.querySelectorAll('tr[data-ql-id]'), function (row) {
+      var id = row.getAttribute('data-ql-id');
       var existing = row.querySelector('[data-ql-edit]');
-      if (existing) { existing.textContent = t('Edit', 'تعديل'); return; }
-      // The dashboard table is wide on a phone, so the action sits with the supplier name where
-      // it stays visible without scrolling the table sideways.
+      if (existing) {
+        existing.textContent = t('Edit', 'تعديل');
+        var known = row.querySelector('[data-ql-history]');
+        if (known) known.textContent = t('History', 'السجل');
+        return;
+      }
+      // The dashboard table is wide on a phone, so the actions sit with the supplier name where
+      // they stay visible without scrolling the table sideways.
       var cell = row.firstElementChild;
       if (!cell) return;
-      var button = editButton(row.getAttribute('data-ql-id'));
-      button.style.marginInlineStart = '8px';
-      cell.appendChild(button);
+      var edit = editButton(id);
+      var history = historyButton(id);
+      edit.style.marginInlineStart = '8px';
+      cell.appendChild(edit);
+      cell.appendChild(history);
     });
   }
 
@@ -4236,11 +4298,24 @@ if(currentLanguage==='ar') applyLanguage('ar');
     var body = el('comparisonRows');
     if (!body) return;
     Array.prototype.forEach.call(body.querySelectorAll('tr[data-ql-id]'), function (row) {
-      var existing = row.querySelector('[data-ql-edit]');
-      if (existing) { existing.textContent = t('Edit', 'تعديل'); return; }
+      var id = row.getAttribute('data-ql-id');
+      var edit = row.querySelector('[data-ql-edit]');
+      var history = row.querySelector('[data-ql-history]');
+      if (edit) {
+        edit.textContent = t('Edit', 'تعديل');
+        if (history) history.textContent = t('History', 'السجل');
+        else if (edit.nextSibling) row.lastElementChild.insertBefore(historyButton(id), edit.nextSibling);
+        else row.lastElementChild.appendChild(historyButton(id));
+        row.lastElementChild.style.whiteSpace = 'nowrap';
+        return;
+      }
       var cell = row.lastElementChild;
       if (!cell) return;
-      cell.insertBefore(editButton(row.getAttribute('data-ql-id')), cell.firstChild);
+      cell.style.whiteSpace = 'nowrap';
+      var editNode = editButton(id);
+      var historyNode = historyButton(id);
+      cell.insertBefore(editNode, cell.firstChild);
+      cell.insertBefore(historyNode, editNode.nextSibling);
     });
   }
 
@@ -4357,6 +4432,120 @@ if(currentLanguage==='ar') applyLanguage('ar');
     }
   }
 
+  // ---- change history ---------------------------------------------------------------
+  function sameValue(a, b) {
+    return String(a == null ? '' : a) === String(b == null ? '' : b);
+  }
+
+  function diffOf(before, after) {
+    var changes = [];
+    FIELDS.forEach(function (pair) {
+      var key = pair[0];
+      if (sameValue(before[key], after[key])) return;
+      changes.push({ field: key, from: before[key] == null ? '' : before[key], to: after[key] == null ? '' : after[key] });
+    });
+    return changes;
+  }
+
+  function appendHistory(quote, entry) {
+    var history = Array.isArray(quote.history) ? quote.history.slice() : [];
+    history.push(entry);
+    quote.history = history;
+    return quote;
+  }
+
+  function fieldValue(field, value) {
+    var index = arabic() ? 1 : 0;
+    if (field === 'price') return typeof money === 'function' ? money(value) : String(value);
+    if (field === 'delivery') {
+      return (value === '' || value == null) ? t('not set', 'غير محدد') : String(value) + ' ' + t('days', 'أيام');
+    }
+    if (field === 'unit') { var unit = UNIT_LABEL[value]; return unit ? unit[index] : String(value || ''); }
+    if (field === 'paymentTerms') { var terms = TERMS_LABEL[value]; return terms ? terms[index] : String(value || ''); }
+    if (field === 'specificationMatch') return value ? t('matches', 'مطابق') : t('does not match', 'غير مطابق');
+    if (field === 'notes') return value ? String(value) : t('empty', 'فارغ');
+    return String(value == null ? '' : value);
+  }
+
+  function fieldLabel(field) {
+    var pair = FIELDS.filter(function (item) { return item[0] === field; })[0];
+    if (!pair) return field;
+    return arabic() ? pair[2] : pair[1];
+  }
+
+  function formatWhen(iso) {
+    var date = new Date(iso);
+    if (isNaN(date.getTime())) return '';
+    try {
+      return date.toLocaleString(arabic() ? 'ar-EG-u-nu-latn' : 'en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+      });
+    } catch (e) { return date.toISOString().slice(0, 16).replace('T', ' '); }
+  }
+
+  function entryHtml(entry) {
+    var arrow = t('&rarr;', '&larr;');
+    var lines;
+    if (entry && entry.created) {
+      lines = '<div class="ql-hist-line">' + t('Offer added to this workspace', 'تمت إضافة العرض إلى مساحة العمل') + '</div>';
+    } else if (entry && entry.changes && entry.changes.length) {
+      lines = entry.changes.map(function (change) {
+        return '<div class="ql-hist-line"><b>' + escHtml(fieldLabel(change.field)) + '</b> '
+          + escHtml(fieldValue(change.field, change.from))
+          + '<span class="ql-hist-arrow">' + arrow + '</span>'
+          + escHtml(fieldValue(change.field, change.to)) + '</div>';
+      }).join('');
+    } else {
+      return '';
+    }
+    return '<div class="ql-hist-item"><div class="ql-hist-when">' + escHtml(formatWhen(entry.ts)) + '</div>' + lines + '</div>';
+  }
+
+  function overlay() {
+    var node = el('qlHistOverlay');
+    if (node) return node;
+    node = document.createElement('div');
+    node.id = 'qlHistOverlay';
+    node.className = 'ql-hist-overlay';
+    node.innerHTML = '<div class="ql-hist-card" role="dialog" aria-modal="true" aria-labelledby="qlHistTitle">'
+      + '<div class="ql-hist-head"><div><b id="qlHistTitle"></b><div class="small muted" id="qlHistSub"></div></div>'
+      + '<button type="button" class="btn soft" id="qlHistClose" style="padding:7px 12px"></button></div>'
+      + '<div class="ql-hist-list" id="qlHistList"></div></div>';
+    document.body.appendChild(node);
+    node.addEventListener('click', function (event) { if (event.target === node) closeHistory(); });
+    node.querySelector('#qlHistClose').addEventListener('click', closeHistory);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && node.style.display === 'flex') closeHistory();
+    });
+    return node;
+  }
+
+  function openHistory(id) {
+    var index = quoteIndex(id);
+    if (index < 0) return;
+    var quote = quotes[index];
+    var node = overlay();
+    node.querySelector('#qlHistTitle').textContent = t('Change history', 'سجل التعديلات');
+    node.querySelector('#qlHistSub').textContent = (quote.supplier || '') + ' · ' + (quote.product || '');
+    node.querySelector('#qlHistClose').textContent = t('Close', 'إغلاق');
+    var entries = (Array.isArray(quote.history) ? quote.history.slice() : [])
+      .filter(function (entry) { return entry && (entry.created || (entry.changes && entry.changes.length)); })
+      .sort(function (a, b) { return new Date(b.ts) - new Date(a.ts); });
+    node.querySelector('#qlHistList').innerHTML = entries.length
+      ? entries.map(entryHtml).join('')
+      : '<div class="ql-hist-empty">' + t('No changes recorded for this offer yet.', 'لا توجد تعديلات مسجلة على هذا العرض بعد.') + '</div>';
+    node.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeHistory() {
+    var node = el('qlHistOverlay');
+    if (!node) return;
+    node.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  // ---- saving an edit ---------------------------------------------------------------
   function applyEdit() {
     var index = quoteIndex(editingId);
     if (index < 0) { stopEditing(true); return; }
@@ -4372,11 +4561,12 @@ if(currentLanguage==='ar') applyLanguage('ar');
       if (msg) { msg.textContent = t('Please enter valid supplier, product, quantity and price.', 'أدخل موردًا ومنتجًا وكمية وسعرًا صحيحة.'); msg.className = 'small'; }
       return;
     }
-    var updated = Object.assign({}, quotes[index], {
+    var before = quotes[index];
+    var updated = Object.assign({}, before, {
       supplier: supplier,
       product: product,
       quantity: quantity,
-      unit: data.get('unit') || quotes[index].unit,
+      unit: data.get('unit') || before.unit,
       packSize: Number(data.get('packSize')) || 1,
       price: price,
       delivery: data.get('delivery') === '' ? '' : Number(data.get('delivery')),
@@ -4384,14 +4574,18 @@ if(currentLanguage==='ar') applyLanguage('ar');
       specificationMatch: data.get('specificationMatch') !== 'false',
       notes: String(data.get('notes') || ''),
     });
+    var changes = diffOf(before, updated);
+    if (changes.length) appendHistory(updated, { ts: new Date().toISOString(), changes: changes });
     quotes[index] = updated;
     if (typeof save === 'function') save();
     if (typeof render === 'function') render();
     stopEditing(true);
     var box = el('formMsg');
     if (box) {
-      box.textContent = t('Changes saved. The ranking now uses the updated offer.', 'تم حفظ التعديلات. الترتيب أصبح يعتمد على العرض المحدَّث.');
-      box.className = 'small success';
+      box.textContent = changes.length
+        ? t('Changes saved. The ranking now uses the updated offer.', 'تم حفظ التعديلات. الترتيب أصبح يعتمد على العرض المحدَّث.')
+        : t('Nothing changed on this offer.', 'لم يتغير شيء في هذا العرض.');
+      box.className = changes.length ? 'small success' : 'small muted';
     }
   }
 
@@ -4404,11 +4598,31 @@ if(currentLanguage==='ar') applyLanguage('ar');
     applyEdit();
   }, true);
 
+  // A brand-new offer gets the first line of its own history.
+  document.addEventListener('submit', function (event) {
+    if (editingId || !event.target || event.target.id !== 'quoteForm') return;
+    setTimeout(function () {
+      if (!quotes.length) return;
+      var newest = quotes[quotes.length - 1];
+      if (!newest || Array.isArray(newest.history)) return;
+      appendHistory(newest, { ts: new Date().toISOString(), created: true });
+      if (typeof save === 'function') save();
+    }, 0);
+  }, false);
+
   document.addEventListener('click', function (event) {
-    var button = event.target && event.target.closest ? event.target.closest('[data-ql-edit]') : null;
-    if (!button) return;
-    event.preventDefault();
-    startEditing(button.getAttribute('data-ql-edit'));
+    if (!event.target || !event.target.closest) return;
+    var edit = event.target.closest('[data-ql-edit]');
+    if (edit) {
+      event.preventDefault();
+      startEditing(edit.getAttribute('data-ql-edit'));
+      return;
+    }
+    var history = event.target.closest('[data-ql-history]');
+    if (history) {
+      event.preventDefault();
+      openHistory(history.getAttribute('data-ql-history'));
+    }
   }, true);
 
   if (window.MutationObserver) {
@@ -4435,6 +4649,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   setTimeout(decorate, 2000);
 
   window.qlEditQuote = startEditing;
+  window.qlQuoteHistory = openHistory;
 })();
 </script>
 <script>
