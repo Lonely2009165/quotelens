@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="fce9b954ea98"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="0a37a1690d76"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -940,6 +940,21 @@ body.dark .profile-danger{border-color:#5a2b33}
         <button class="btn" id="profileEditBtn" type="button">Edit profile</button>
       </div>
     </div>
+  </div>
+
+  <div class="card" id="profileUpsell" style="margin-top:16px">
+    <div class="row" style="align-items:flex-start">
+      <div>
+        <h3>Keep your work in a real account</h3>
+        <p class="small">A guest account lives only in this browser. Create a free account and your quotations, name and picture follow you to any device.</p>
+      </div>
+      <span class="pill warn">GUEST</span>
+    </div>
+    <div class="profile-actions">
+      <button class="btn" id="profileCreateAccount" type="button">Create a free account</button>
+      <button class="btn ghost" id="profileGoSignin" type="button">Sign in</button>
+    </div>
+    <p class="profile-hint">Your guest quotations are copied into the new account when you sign up.</p>
   </div>
 
   <div class="card profile-edit" id="profileEditCard" style="margin-top:16px">
@@ -2467,6 +2482,77 @@ if(currentLanguage==='ar') applyLanguage('ar');
       else localStorage.removeItem('ql_entry');
     } catch (e) {}
   }
+  // A guest's work should follow them into a real account. The marker says this tab is
+  // carrying a guest session, so a plain sign-in never pulls one account's data into another.
+  function markCarry() {
+    try { sessionStorage.setItem('ql_carry', '1'); } catch (e) {}
+  }
+  function carryMarked() {
+    try { return sessionStorage.getItem('ql_carry') === '1'; } catch (e) { return false; }
+  }
+  function endCarry() {
+    try { sessionStorage.removeItem('ql_carry'); } catch (e) {}
+  }
+  function guestName() {
+    try { return localStorage.getItem('ql_profile_name') || ''; } catch (e) { return ''; }
+  }
+  function guestPhoto() {
+    try { return localStorage.getItem('ql_profile_photo') || ''; } catch (e) { return ''; }
+  }
+  function guestQuotes() {
+    var found = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (!key || (key !== 'quotelens_quotes_v2' && key.indexOf('quotelens_quotes_v2:u:') !== 0)) continue;
+        var list = JSON.parse(localStorage.getItem(key) || '[]');
+        if (Object.prototype.toString.call(list) === '[object Array]') found = found.concat(list);
+      }
+    } catch (e) {}
+    var seen = {}, out = [];
+    found.forEach(function (q) {
+      if (q && q.id != null && !seen[String(q.id)]) { seen[String(q.id)] = 1; out.push(q); }
+    });
+    return out;
+  }
+
+  // Copy the guest's name, picture and quotations onto the account that was just created.
+  function carryIntoAccount(name) {
+    var photo = guestPhoto();
+    var incoming = guestQuotes();
+    function apply() {
+      var user = cloudUser();
+      if (!user) return false;
+      var patch = { displayName: name, companyName: name };
+      if (photo) patch.photoDataUrl = photo;
+      try {
+        if (typeof db !== 'undefined' && db) {
+          db.collection('users').doc(user.uid).set(patch, { merge: true }).catch(function () {});
+        }
+        if (typeof user.updateProfile === 'function') {
+          user.updateProfile({ displayName: name, photoURL: photo || null });
+        }
+      } catch (e) {}
+      if (!incoming.length) return true;
+      try {
+        var existing = [];
+        try { existing = quotes || []; } catch (e) { existing = []; }
+        var byId = {};
+        existing.concat(incoming).forEach(function (q) { if (q && q.id != null) byId[String(q.id)] = q; });
+        quotes = Object.keys(byId).map(function (k) { return byId[k]; });
+        save();
+        if (typeof render === 'function') render();
+        if (typeof window.qlReloadProfile === 'function') window.qlReloadProfile();
+        return true;
+      } catch (e) { return false; }
+    }
+    apply();
+    setTimeout(apply, 1500);
+    setTimeout(apply, 3500);
+    setTimeout(apply, 7000);
+    setTimeout(function () { apply(); endCarry(); }, 11000);
+  }
+
   function cloudUser() {
     try { if (window.firebase && firebase.apps && firebase.apps.length) return firebase.auth().currentUser; } catch (e) {}
     return null;
@@ -2550,6 +2636,22 @@ if(currentLanguage==='ar') applyLanguage('ar');
     } catch (e) {}
   }
 
+  function prefillFromGuest() {
+    var name = guestName();
+    if (!name) return;
+    if (el('loginName') && !el('loginName').value) el('loginName').value = name;
+    if (el('authCompanyName') && !el('authCompanyName').value) el('authCompanyName').value = name;
+  }
+
+  // The profile page's call to action opens the create-account form for a guest.
+  window.qlShowSignup = function () {
+    markCarry();
+    setMode(true);
+    showScreen();
+    paintText();
+    prefillFromGuest();
+  };
+
   function submitCreate() {
     clearCreateErrors();
     var name = (el('loginName').value || '').trim();
@@ -2579,6 +2681,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
       saveProfileName(name);
       setTimeout(function () { saveProfileName(name); }, 2500);
       setTimeout(function () { saveProfileName(name); }, 6000);
+      if (carryMarked()) carryIntoAccount(name);
       hideScreen();
     });
   }
@@ -2598,9 +2701,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
   if (el('qlSignupForm')) el('qlSignupForm').addEventListener('submit', function (e) { e.preventDefault(); submitCreate(); });
   if (el('loginSubmit')) el('loginSubmit').addEventListener('click', function (e) { e.preventDefault(); submitSignin(); });
   if (el('loginCreate')) el('loginCreate').addEventListener('click', function (e) { e.preventDefault(); submitCreate(); });
-  if (el('qlToCreate')) el('qlToCreate').addEventListener('click', function () { setMode(true); });
+  if (el('qlToCreate')) el('qlToCreate').addEventListener('click', function () { markCarry(); setMode(true); prefillFromGuest(); });
   if (el('qlToSignin')) el('qlToSignin').addEventListener('click', function () { setMode(false); });
-  if (el('qlMobileToCreate')) el('qlMobileToCreate').addEventListener('click', function () { setMode(true); });
+  if (el('qlMobileToCreate')) el('qlMobileToCreate').addEventListener('click', function () { markCarry(); setMode(true); prefillFromGuest(); });
   if (el('qlMobileToSignin')) el('qlMobileToSignin').addEventListener('click', function () { setMode(false); });
 
   if (el('loginForgot')) el('loginForgot').addEventListener('click', function () {
@@ -2619,6 +2722,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
 
   function guest() {
     setEntryChoice('guest');
+    markCarry();
     hideScreen();
     try {
       if (el('accountState') && !signedInNow()) el('accountState').textContent = 'Guest workspace';
@@ -2627,14 +2731,31 @@ if(currentLanguage==='ar') applyLanguage('ar');
   if (el('loginGuest')) el('loginGuest').addEventListener('click', guest);
   if (el('loginGuestNew')) el('loginGuestNew').addEventListener('click', guest);
 
-  // Signing out from the account menu or the profile returns to this screen.
-  ['menuSignOut', 'signOutBtn'].forEach(function (id) {
+  // Signing out clears both kinds of session (a Firebase account and the local browser
+  // session) and always lands on the login screen, never on a page that still looks signed in.
+  function signOutEverywhere() {
+    setEntryChoice('');
+    endCarry();
+    try { if (typeof QLAuth !== 'undefined' && QLAuth.signOut) QLAuth.signOut(); } catch (e) {}
+    try {
+      if (window.firebase && firebase.apps && firebase.apps.length && firebase.auth().currentUser) {
+        firebase.auth().signOut();
+      }
+    } catch (e) {}
+    ['loginPassword', 'loginPasswordNew', 'loginConfirm', 'authPassword'].forEach(function (id) {
+      if (el(id)) el(id).value = '';
+    });
+    setMode(false);
+    showScreen();
+    paintText();
+    setTimeout(function () { setEntryChoice(''); showScreen(); paintText(); }, 1200);
+  }
+  window.qlSignOut = signOutEverywhere;
+
+  ['menuSignOut', 'signOutBtn', 'profileSignOut'].forEach(function (id) {
     var node = el(id);
     if (!node) return;
-    node.addEventListener('click', function () {
-      setEntryChoice('');
-      setTimeout(function () { window.qlShowLogin(); }, 700);
-    });
+    node.addEventListener('click', function () { signOutEverywhere(); });
   });
 
   if (el('qlAuthLang')) el('qlAuthLang').addEventListener('click', function () {
@@ -2648,7 +2769,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   hideWelcome();
   function decideEntry() {
     if (cloudUser()) return hideScreen();
-    if (entryChoice() === 'guest') return hideScreen();
+    if (entryChoice() === 'guest') { markCarry(); return hideScreen(); }
     if (entryChoice() === 'account' && signedInNow()) return hideScreen();
     setMode(false);
     showScreen();
@@ -2743,11 +2864,10 @@ if(currentLanguage==='ar') applyLanguage('ar');
       el('profileCompany').textContent = cache.company ? 'Workspace: ' + cache.company : (user ? 'No workspace yet' : '');
     }
     if (el('profileModeBadge')) {
-      el('profileModeBadge').textContent = user ? 'CLOUD ACCOUNT' : (local ? 'BROWSER ACCOUNT' : 'NO ACCOUNT');
+      el('profileModeBadge').textContent = user ? 'CLOUD ACCOUNT' : 'BROWSER ACCOUNT';
     }
-    if (el('profileEditBtn')) el('profileEditBtn').style.display = (user || local) ? '' : 'none';
-    var danger = document.querySelector('.profile-danger');
-    if (danger) danger.style.display = '';
+    if (el('profileEditBtn')) el('profileEditBtn').style.display = '';
+    if (el('profileUpsell')) el('profileUpsell').style.display = user ? 'none' : '';
     var danger = document.querySelector('.profile-danger');
     if (danger) danger.style.display = '';
     paintHeader(name, cache.photo);
@@ -2880,6 +3000,12 @@ if(currentLanguage==='ar') applyLanguage('ar');
   }
 
   if (el('profileEditBtn')) el('profileEditBtn').addEventListener('click', openEdit);
+  if (el('profileCreateAccount')) el('profileCreateAccount').addEventListener('click', function () {
+    if (window.qlShowSignup) window.qlShowSignup();
+  });
+  if (el('profileGoSignin')) el('profileGoSignin').addEventListener('click', function () {
+    if (window.qlShowLogin) window.qlShowLogin();
+  });
   if (el('profileCancelBtn')) el('profileCancelBtn').addEventListener('click', closeEdit);
   if (el('profileSaveBtn')) el('profileSaveBtn').addEventListener('click', save);
   if (el('profilePhotoClear')) el('profilePhotoClear').addEventListener('click', function () {
