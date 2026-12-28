@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="06f6a453aa33"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="069d3e618180"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2790,6 +2790,237 @@ if(currentLanguage==='ar') applyLanguage('ar');
       }
       if (attempt < 12) setTimeout(function () { listen(attempt + 1); }, 700);
     })(0);
+  })();
+
+
+  // ---- analysis screen: draggable decision weights, and a Re-rank that lands on the ranking ----
+  (function () {
+    var KEYS = ['cost', 'specification', 'delivery', 'payment'];
+    var built = false;
+    var dragging = false;
+
+    function inputFor(key) { return document.getElementById('or_w_' + key); }
+    function sliderFor(key) { return document.querySelector('.ql-slider[data-ql-for="' + key + '"]'); }
+    function chipFor(key) { return document.querySelector('.ql-weight-value[data-ql-chip="' + key + '"]'); }
+    function clampInt(value) { var n = Math.round(Number(value) || 0); return Math.max(0, Math.min(100, n)); }
+    function fill(range, value) { if (range) range.style.setProperty('--ql-fill', value + '%'); }
+
+    function styleOnce() {
+      if (document.getElementById('qlWeightStyle')) return;
+      var style = document.createElement('style');
+      style.id = 'qlWeightStyle';
+      style.textContent =
+        '.ql-weight-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}'
+        + '.ql-weight-head label{margin:0}'
+        + '.ql-weight-value{font:750 12px/1 Inter,system-ui,Arial,sans-serif;color:var(--blue);background:rgba(65,105,232,.10);'
+        + 'border-radius:999px;padding:5px 10px;min-width:36px;text-align:center;font-variant-numeric:tabular-nums}'
+        + 'body.dark .ql-weight-value{background:rgba(120,160,255,.16);color:#a9c2ff}'
+        + '.ql-slider{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent;'
+        + 'cursor:pointer;touch-action:pan-y}'
+        + '.ql-slider::-webkit-slider-runnable-track{height:8px;border-radius:999px;'
+        + 'background:linear-gradient(to right,var(--blue) 0 var(--ql-fill,0%),var(--line) var(--ql-fill,0%) 100%)}'
+        + '[dir=rtl] .ql-slider::-webkit-slider-runnable-track{'
+        + 'background:linear-gradient(to left,var(--blue) 0 var(--ql-fill,0%),var(--line) var(--ql-fill,0%) 100%)}'
+        + '.ql-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin-top:-9px;'
+        + 'border-radius:50%;background:#fff;border:2px solid var(--blue);box-shadow:0 1px 5px rgba(20,36,61,.3)}'
+        + 'body.dark .ql-slider::-webkit-slider-thumb{background:#dfe8ff;box-shadow:0 1px 6px rgba(0,0,0,.45)}'
+        + '.ql-slider:focus{outline:none}'
+        + '.ql-slider:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(65,105,232,.25)}'
+        + '.ql-slider::-moz-range-track{height:8px;border-radius:999px;background:var(--line)}'
+        + '.ql-slider::-moz-range-progress{height:8px;border-radius:999px;background:var(--blue)}'
+        + '.ql-slider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--blue);'
+        + 'box-shadow:0 1px 5px rgba(20,36,61,.3)}';
+      document.head.appendChild(style);
+    }
+
+    function paint(key, value) {
+      var input = inputFor(key), range = sliderFor(key), chip = chipFor(key);
+      if (input) input.value = String(value);
+      if (range) { if (range.value !== String(value)) range.value = String(value); fill(range, value); }
+      if (chip) chip.textContent = String(value);
+    }
+
+    // Move the dragged weight to its new value and hand the remaining points to the other
+    // three in proportion to what they hold, so the four always add up to exactly 100.
+    function spread(dragged, target, current) {
+      var others = KEYS.filter(function (key) { return key !== dragged; });
+      var rest = 100 - target;
+      var next = {};
+      next[dragged] = target;
+      var held = others.reduce(function (sum, key) { return sum + current[key]; }, 0);
+      if (held <= 0) {
+        var share = Math.floor(rest / others.length);
+        var extra = rest - share * others.length;
+        others.forEach(function (key, i) { next[key] = share + (i < extra ? 1 : 0); });
+        return next;
+      }
+      var raw = {}, floored = 0;
+      others.forEach(function (key) {
+        raw[key] = rest * current[key] / held;
+        next[key] = Math.floor(raw[key]);
+        floored += next[key];
+      });
+      var left = rest - floored;
+      var order = others.slice().sort(function (a, b) {
+        return (raw[b] - Math.floor(raw[b])) - (raw[a] - Math.floor(raw[a]));
+      });
+      for (var i = 0; i < left; i += 1) next[order[i % order.length]] += 1;
+      return next;
+    }
+
+    function commit(next) {
+      KEYS.forEach(function (key) { paint(key, next[key]); });
+      // Let the screen's own listener refresh the 100 / 100 pill from the four fields.
+      KEYS.forEach(function (key) {
+        var input = inputFor(key);
+        if (input) input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+
+    function readInputs() {
+      var values = {};
+      KEYS.forEach(function (key) { var input = inputFor(key); values[key] = clampInt(input ? input.value : 0); });
+      return values;
+    }
+
+    function syncAll() {
+      if (!built || dragging) return;
+      KEYS.forEach(function (key) {
+        var input = inputFor(key);
+        if (!input) return;
+        var value = clampInt(input.value);
+        var range = sliderFor(key), chip = chipFor(key);
+        if (range) {
+          if (range.value !== String(value)) range.value = String(value);
+          fill(range, value);
+          var label = input.parentNode ? input.parentNode.querySelector('label') : null;
+          if (label) range.setAttribute('aria-label', (label.textContent || key).trim());
+        }
+        if (chip) chip.textContent = String(value);
+      });
+    }
+
+    function build() {
+      if (built || !inputFor('cost')) return built;
+      styleOnce();
+      KEYS.forEach(function (key) {
+        var input = inputFor(key);
+        if (!input) return;
+        var field = input.closest ? input.closest('.field') : input.parentNode;
+        if (!field || field.querySelector('.ql-slider')) return;
+        var label = field.querySelector('label');
+        var head = document.createElement('div');
+        head.className = 'ql-weight-head';
+        if (label && label.parentNode === field) { field.insertBefore(head, label); head.appendChild(label); }
+        else field.insertBefore(head, field.firstChild);
+        var chip = document.createElement('span');
+        chip.className = 'ql-weight-value';
+        chip.setAttribute('data-ql-chip', key);
+        chip.textContent = String(clampInt(input.value));
+        head.appendChild(chip);
+
+        var range = document.createElement('input');
+        range.type = 'range';
+        range.min = '0';
+        range.max = '100';
+        range.step = '1';
+        range.className = 'ql-slider';
+        range.setAttribute('data-ql-for', key);
+        range.value = String(clampInt(input.value));
+        fill(range, clampInt(input.value));
+        input.style.display = 'none';
+        input.setAttribute('aria-hidden', 'true');
+        input.tabIndex = -1;
+        input.parentNode.insertBefore(range, input.nextSibling);
+
+        range.addEventListener('pointerdown', function () { dragging = true; });
+        range.addEventListener('input', function () {
+          var target = clampInt(range.value);
+          commit(spread(key, target, readInputs()));
+        });
+        range.addEventListener('change', function () { dragging = false; syncAll(); });
+      });
+      built = true;
+      syncAll();
+      // The labels were built after the page translated itself, so translate the new nodes too.
+      if (document.body.classList.contains('rtl') && typeof applyLanguage === 'function') {
+        try { applyLanguage('ar'); } catch (e) {}
+      }
+      return built;
+    }
+
+    function rankingHead() {
+      var rows = document.getElementById('orRankingRows');
+      var card = rows && rows.closest ? rows.closest('.card') : null;
+      var head = card ? card.previousElementSibling : null;
+      while (head && !/analysis-metrics-heading/.test(head.className || '')) head = head.previousElementSibling;
+      if (!head) head = document.querySelector('.analysis-metrics-heading');
+      return head;
+    }
+    function scrollerOf(node) {
+      var parent = node.parentNode;
+      while (parent && parent !== document.body && parent !== document.documentElement) {
+        var style = window.getComputedStyle(parent);
+        if (/(auto|scroll)/.test(style.overflowY) && parent.scrollHeight > parent.clientHeight + 4) return parent;
+        parent = parent.parentNode;
+      }
+      return null;
+    }
+    function revealRanking() {
+      var head = rankingHead();
+      if (!head) return;
+      var go = function (instant) {
+        var box = head.getBoundingClientRect();
+        var scroller = scrollerOf(head);
+        var y;
+        if (scroller) {
+          y = scroller.scrollTop + (box.top - scroller.getBoundingClientRect().top) - 12;
+          y = Math.max(0, y);
+          try { scroller.scrollTo({ top: y, behavior: 'instant' }); } catch (e) { scroller.scrollTop = y; }
+          return;
+        }
+        y = Math.max(0, window.pageYOffset + box.top - 12);
+        try { window.scrollTo({ top: y, behavior: instant ? 'instant' : 'smooth' }); }
+        catch (e) { window.scrollTo(0, y); }
+      };
+      go(false);
+      // The table re-renders just after the click; settle on the exact position without a second animation.
+      setTimeout(function () { go(true); }, 700);
+    }
+
+    function wireApply() {
+      var button = document.getElementById('orApplyWeights');
+      if (!button || button.getAttribute('data-ql-focus')) return;
+      button.setAttribute('data-ql-focus', '1');
+      var original = button.onclick;
+      button.onclick = function (event) {
+        var out = typeof original === 'function' ? original.call(this, event) : undefined;
+        var msg = document.getElementById('orWeightsMsg');
+        if (msg && /(^|\s)success(\s|$)/.test(msg.className || '')) {
+          syncAll();
+          revealRanking();
+        }
+        return out;
+      };
+    }
+
+    window.addEventListener('pointerup', function () { if (dragging) { dragging = false; syncAll(); } });
+    window.addEventListener('pointercancel', function () { if (dragging) { dragging = false; syncAll(); } });
+    document.addEventListener('change', function (event) {
+      var node = event.target;
+      if (node && node.id === 'analysisProduct') setTimeout(syncAll, 60);
+    });
+
+    var attempts = 0;
+    var timer = setInterval(function () {
+      attempts += 1;
+      var page = document.getElementById('analysis');
+      if (!built && page) { build(); wireApply(); }
+      if (page && page.classList.contains('active') && built) { syncAll(); wireApply(); }
+      if (attempts > 60) clearInterval(timer);
+    }, 400);
+    build();
+    wireApply();
   })();
 
   // ---- start ---------------------------------------------------------------------
