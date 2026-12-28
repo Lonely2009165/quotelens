@@ -2732,6 +2732,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
     if (el('profileEditBtn')) el('profileEditBtn').style.display = (user || local) ? '' : 'none';
     var danger = document.querySelector('.profile-danger');
     if (danger) danger.style.display = user ? '' : 'none';
+    var danger = document.querySelector('.profile-danger');
+    if (danger) danger.style.display = user ? '' : 'none';
     paintHeader(name, cache.photo);
   }
 
@@ -2879,6 +2881,93 @@ if(currentLanguage==='ar') applyLanguage('ar');
 
   setTimeout(loadProfile, 2500);
   setTimeout(loadProfile, 6000);
+
+  function deleteMsg(text, kind) {
+    var node = el('deleteMsg');
+    if (!node) return;
+    node.textContent = text || '';
+    node.className = 'profile-msg' + (kind ? ' ' + kind : '');
+  }
+  function openDelete() {
+    if (el('deleteModal')) el('deleteModal').classList.add('show');
+    if (el('deleteConfirmInput')) el('deleteConfirmInput').value = '';
+    if (el('deletePasswordInput')) el('deletePasswordInput').value = '';
+    deleteMsg('');
+  }
+  function closeDelete() {
+    if (el('deleteModal')) el('deleteModal').classList.remove('show');
+    if (el('deleteConfirmInput')) el('deleteConfirmInput').value = '';
+    if (el('deletePasswordInput')) el('deletePasswordInput').value = '';
+    deleteMsg('');
+  }
+  function deleteCollection(query) {
+    return query.get().then(function (snap) {
+      return Promise.all(snap.docs.map(function (doc) { return ref_delete(doc.ref); }));
+    });
+  }
+  function ref_delete(ref) { return ref.delete(); }
+  function wipeAccountData(user) {
+    if (typeof db === 'undefined' || !db) return Promise.resolve();
+    var userRef = db.collection('users').doc(user.uid);
+    return userRef.get().then(function (doc) {
+      var companyId = doc.exists ? doc.data().companyId : null;
+      var work = Promise.resolve();
+      if (companyId) {
+        work = deleteCollection(db.collection('companies').doc(companyId).collection('quotations'))
+          .then(function () { return deleteCollection(db.collection('companies').doc(companyId).collection('settings')); })
+          .then(function () { return db.collection('companies').doc(companyId).delete(); });
+      }
+      return work.then(function () { return userRef.delete(); });
+    });
+  }
+  function finishDelete() {
+    try {
+      localStorage.removeItem('ql_entry');
+      localStorage.removeItem('ql_profile_name');
+      localStorage.removeItem('quotelens_quotes_v2');
+      Object.keys(localStorage).forEach(function (key) {
+        if (/^quotelens_quotes_v2_/.test(key)) localStorage.removeItem(key);
+      });
+    } catch (e) {}
+    closeDelete();
+    cache = { name: '', email: '', photo: '' };
+    render();
+    if (window.qlShowLogin) window.qlShowLogin();
+  }
+  function confirmDelete() {
+    var typed = (el('deleteConfirmInput').value || '').trim();
+    var password = el('deletePasswordInput').value || '';
+    if (typed !== 'DELETE') return deleteMsg('Type DELETE in the box to confirm. Nothing has been deleted.');
+    var user = firebaseUser();
+    if (!user) return deleteMsg('There is no account to delete. Nothing has been deleted.');
+    if (!password) return deleteMsg('Enter your password so Firebase can verify it is you.');
+    deleteMsg('Checking your password\u2026');
+    firebase.auth().signInWithEmailAndPassword(user.email, password).then(function () {
+      deleteMsg('Deleting your data\u2026');
+      return wipeAccountData(user).then(function () {
+        deleteMsg('Removing the account\u2026');
+        return firebase.auth().currentUser.delete();
+      });
+    }).then(function () {
+      finishDelete();
+    }).catch(function (e) {
+      var code = (e && e.code) || '';
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
+        return deleteMsg('That password is not right. Nothing has been deleted.', 'err');
+      }
+      if (code === 'auth/requires-recent-login') {
+        return deleteMsg('Firebase needs a fresh sign-in. Type your password again and press Delete permanently.', 'err');
+      }
+      deleteMsg((e && e.message) || 'Could not delete the account. Nothing has been deleted.', 'err');
+    });
+  }
+  if (el('profileDeleteBtn')) el('profileDeleteBtn').addEventListener('click', openDelete);
+  if (el('deleteCancelBtn')) el('deleteCancelBtn').addEventListener('click', closeDelete);
+  if (el('deleteConfirmBtn')) el('deleteConfirmBtn').addEventListener('click', confirmDelete);
+  if (el('deleteModal')) el('deleteModal').addEventListener('click', function (e) {
+    if (e.target === el('deleteModal')) closeDelete();
+  });
+
   window.qlReloadProfile = loadProfile;
 })();
 
