@@ -897,6 +897,23 @@ body.dark .profile-msg.err{color:#f2a3b1}
   .profile-grid{grid-template-columns:minmax(0,1fr)}
   .profile-avatar{width:72px;height:72px;font-size:26px}
 }
+.ql-modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+  background:#14243d66;padding:18px}
+.ql-modal.show{display:flex}
+.ql-modal-card{background:#fff;border-radius:18px;padding:22px 22px 18px;width:min(460px,100%);
+  box-shadow:0 24px 60px #14243d40;max-height:92vh;overflow:auto}
+body.dark .ql-modal-card{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.ql-modal-card h3{margin:0 0 6px}
+.profile-danger{border:1px solid #f3d3d6}
+body.dark .profile-danger{border-color:#5a2b33}
+
+.ql-modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:#14243d66;padding:18px}
+.ql-modal.show{display:flex}
+.ql-modal-card{background:#fff;border-radius:18px;padding:22px 22px 18px;width:min(460px,100%);box-shadow:0 24px 60px #14243d40;max-height:92vh;overflow:auto}
+body.dark .ql-modal-card{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.ql-modal-card h3{margin:0 0 6px}
+.profile-danger{border:1px solid #f3d3d6}
+body.dark .profile-danger{border-color:#5a2b33}
 </style>
 <section class="page" id="profile">
   <div class="card">
@@ -946,7 +963,59 @@ body.dark .profile-msg.err{color:#f2a3b1}
       <button class="btn ghost" id="profileCancelBtn" type="button">Cancel</button>
     </div>
   </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="row"><div><h3>Security</h3><p class="small">Sign out here, or set a new password.</p></div></div>
+    <div class="profile-actions">
+      <button class="btn soft" id="profileChangePassword" type="button">Change password</button>
+      <button class="btn ghost" id="profileSignOut" type="button">Sign out</button>
+    </div>
+    <div class="profile-grid" id="profileLocalPw" style="display:none">
+      <div class="field">
+        <label for="profileRecoveryCode">Recovery code</label>
+        <input class="control" id="profileRecoveryCode" placeholder="XXXX-XXXX-XXXX" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="profileNewPassword">New password</label>
+        <input class="control" id="profileNewPassword" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+      </div>
+    </div>
+    <div class="profile-actions" id="profileLocalPwActions" style="display:none">
+      <button class="btn" id="profileSavePassword" type="button">Save new password</button>
+    </div>
+    <div class="profile-msg" id="profileSecurityMsg"></div>
+  </div>
+
+  <div class="card profile-danger" style="margin-top:16px">
+    <div class="row"><div><h3>Delete account</h3><p class="small">Permanently remove your account, your profile and every quotation saved with it.</p></div>
+      <span class="pill warn">PERMANENT</span></div>
+    <div class="profile-actions">
+      <button class="btn danger" id="profileDeleteBtn" type="button">Delete account</button>
+    </div>
+    <p class="profile-hint">This cannot be undone.</p>
+  </div>
 </section>
+
+<div class="ql-modal" id="deleteModal" role="dialog" aria-modal="true" aria-label="Delete account">
+  <div class="ql-modal-card">
+    <h3>Delete this account?</h3>
+    <p class="small">Your profile, your account and every quotation saved with it will be gone permanently. This cannot be undone.</p>
+    <div class="field" style="margin-top:12px">
+      <label for="deleteConfirmInput">Type DELETE to confirm</label>
+      <input class="control" id="deleteConfirmInput" placeholder="DELETE" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field" style="margin-top:12px">
+      <label for="deletePasswordInput">Your password</label>
+      <input class="control" id="deletePasswordInput" type="password" placeholder="Password" autocomplete="current-password">
+      <div class="profile-hint">Firebase needs a fresh sign-in before it deletes an account.</div>
+    </div>
+    <div class="profile-msg" id="deleteMsg"></div>
+    <div class="profile-actions" style="margin-top:14px">
+      <button class="btn danger" id="deleteConfirmBtn" type="button">Delete permanently</button>
+      <button class="btn ghost" id="deleteCancelBtn" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
 
 <section class="page" id="settings"><div class="grid two"><div class="card"><h3>Workspace settings</h3><p class="small">Personalize your workspace and account.</p><div class="field" style="margin-top:16px"><label>Company / workspace name</label><input id="companyNameInput" class="control" placeholder="e.g. Nile Manufacturing"></div><div class="field" style="margin-top:12px"><label>Workspace / manager name</label><input id="managerInput" class="control" placeholder="Procurement Manager"></div><button id="saveSettings" class="btn" style="margin-top:12px">Save settings</button><p id="settingsMsg" class="small"></p><div class="section-head"><h2>Appearance</h2></div><p class="small">Choose the theme that works best for you.</p><button class="btn soft" id="settingsThemeToggle">☾ Switch light / dark mode</button></div><div class="card"><h3>Data management</h3><p class="small">Your quotations are saved with your account and come back when you sign in again on another device.</p><p class="small">Clearing removes the quotations from this account. Your account and profile stay as they are.</p><button id="clearData" class="btn danger" style="margin-top:14px">Clear all saved quotations</button></div></div><div class="card" id="firebaseCard" style="margin-top:17px;display:none"><div class="row"><div><h3>Firebase connection</h3><p class="small">Connect this workspace to Firebase to share it across devices. Accounts, sign-in and passwords live on the profile page.</p></div><span class="pill warn" id="firebaseBadge">NOT CONNECTED</span></div><div class="auth-status" id="firebaseStatus">Firebase is not configured. Local workspace mode is active.</div><div class="field"><label>Firebase Web App configuration (JSON)</label><textarea id="firebaseConfig" class="control" rows="5" placeholder='Paste your Firebase web app config JSON here'></textarea></div><button class="btn" id="connectFirebase" style="margin-top:10px">Connect Firebase</button><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><div id="legacyAuth" style="display:none"><div class="firebase-grid"><div class="field wide"><label>Company name (required when creating a new company account)</label><input id="authCompanyName" class="control" placeholder="Company legal or trading name"></div><div class="field"><label>Email address</label><input id="authEmail" class="control" type="email" placeholder="name@company.com" autocomplete="username"></div><div class="field"><label>Password</label><input id="authPassword" class="control" type="password" placeholder="Password" autocomplete="current-password"></div><div><button class="btn" id="signInBtn">Sign in</button> <button class="btn soft" id="createAccountBtn">Create account</button></div><div><button class="btn ghost" id="signOutBtn">Sign out</button> <button class="btn ghost" id="togglePasswordBtn" type="button">Show password</button></div><div class="field"><label>New password <small>(password reset only)</small></label><input id="authNewPassword" class="control" type="password" placeholder="New password" autocomplete="new-password"></div><div class="field"><label>Recovery code <small>(password reset only)</small></label><input id="authRecoveryCode" class="control" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div><button class="btn ghost" id="resetPasswordBtn" type="button">Reset password</button></div><p class="small muted" id="recoveryHint">A recovery code is shown once when an account is created here. Save it: it is the only way back in if the password is lost.</p></div></div><p class="small muted" id="authMessage">Connect Firebase, then create the first company owner account. Additional employee invitations require the secure Cloud Functions workflow included in this ZIP.</p><div class="auth-status" id="cloudDataStatus">Cloud database: not connected. Local browser storage is active.</div><p class="small muted">Account security note: locking this workspace is a local screen lock. Disabling or deleting a Firebase user account requires authorized administrator permissions and is not performed from this page.</p></div><div class="card" style="margin-top:17px"><h3>Company team access</h3><p class="small">The company owner can generate a one-time invitation code for a teammate. The teammate signs in with their own email, then redeems the code to join this company workspace.</p><div class="firebase-grid" style="margin-top:14px"><div class="field"><label>Teammate email</label><input id="inviteEmail" class="control" type="email" placeholder="colleague@company.com"></div><div class="field"><label>Invitation code</label><input id="inviteCode" class="control" placeholder="Paste invitation code"></div><div><button class="btn" id="createInviteBtn">Generate invite</button></div><div><button class="btn soft" id="redeemInviteBtn">Join company</button></div></div><p class="small muted" id="teamMessage">Invitation actions require the included Firebase Cloud Functions to be deployed.</p></div><div class="card" style="margin-top:17px"><h3>Analysis engine</h3><p class="small">Every figure comes from a deterministic operations-research model: mandatory requirement rules, min-max normalisation, weighted multi-criteria scoring, sensitivity analysis and an integer purchase-quantity model. Firebase Authentication manages sign-in and Cloud Firestore stores each company workspace after setup; no AI model, no machine learning and no external price feed are involved.</p><div class="notice" style="margin-top:13px">Connection status: <b>Local quotation storage.</b> This version does not claim to use live supplier, competitor or market data.</div></div></section>
 <div class="footer"><strong>QuoteLens</strong> · Smart Procurement Intelligence<br><span>Clear comparisons. Confident decisions.</span><br>© 2026 QuoteLens. All rights reserved.</div>
@@ -2661,6 +2730,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
       el('profileModeBadge').textContent = user ? 'CLOUD ACCOUNT' : (local ? 'BROWSER ACCOUNT' : 'NO ACCOUNT');
     }
     if (el('profileEditBtn')) el('profileEditBtn').style.display = (user || local) ? '' : 'none';
+    var danger = document.querySelector('.profile-danger');
+    if (danger) danger.style.display = user ? '' : 'none';
     paintHeader(name, cache.photo);
   }
 
