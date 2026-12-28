@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="6d0263967986"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="635fc64bd688"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2641,7 +2641,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
         ? 'Still connecting to your account. Try again in a moment.'
         : 'Sign in first, then generate an invitation code.');
       if (!d) return say('The workspace is still starting up. Try again in a moment.');
-      var email = (emailInput && emailInput.value || '').trim();
+      var email = (emailInput && emailInput.value || '').trim().toLowerCase();
+      if (!email) return say('Enter your teammate\u2019s email first. The code only works for that address.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return say('That email address does not look right.');
       var made = null;
       say('Generating a code\u2026', true);
       d.collection('users').doc(u.uid).get().then(function (doc) {
@@ -2654,7 +2656,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
         });
       }).then(function () {
         if (codeInput) codeInput.value = made;
-        say('Invitation code ' + made + ' \u2014 share it with your teammate. It works once and expires in 7 days.', true);
+        say('Invitation code ' + made + ' \u2014 send it to ' + email + '. It works once, only for that address, and expires in 7 days.', true);
         copy(made);
       }).catch(function (e) {
         say((e && e.message) || 'Could not create the invitation. Nothing was changed.');
@@ -2675,6 +2677,11 @@ if(currentLanguage==='ar') applyLanguage('ar');
         if (!snap.exists) throw new Error('That invitation code does not exist. Check it and try again.');
         var inv = snap.data();
         if (inv.used) throw new Error('That invitation code has already been used.');
+        var invited = String(inv.invitedEmail || '').toLowerCase();
+        var mine = String(u.email || '').toLowerCase();
+        if (invited && invited !== mine) {
+          throw new Error('This code was issued to ' + inv.invitedEmail + '. Sign in with that address to join.');
+        }
         var exp = null;
         try { exp = inv.expiresAt && inv.expiresAt.toDate ? inv.expiresAt.toDate() : (inv.expiresAt ? new Date(inv.expiresAt) : null); } catch (e) {}
         if (exp && exp.getTime() < Date.now()) throw new Error('That invitation code has expired.');
@@ -3156,10 +3163,10 @@ if(currentLanguage==='ar') applyLanguage('ar');
     handToSettings(email, password, name);
     signupMsg(t('working'));
     if (el('createAccountBtn')) el('createAccountBtn').click();
-    afterCreate(name);
+    afterCreate(name, email);
   }
 
-  function afterCreate(name) {
+  function afterCreate(name, email) {
     waitForSession(9000).then(function (ok) {
       if (ok) { setEntryChoice('account'); setGuestTab(false); rememberSession(cloudUser()); rememberWhenReady(); clearReconnect(); }
       if (!ok) {
