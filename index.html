@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><meta name="ql-build" content="d6ae1f602dd6"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -3023,5 +3023,23 @@ if(currentLanguage==='ar') applyLanguage('ar');
   window.qlReloadProfile = loadProfile;
 })();
 
+</script>
+<script>
+(function () {
+  try {
+    if (sessionStorage.getItem('ql-build-checked')) return;
+    sessionStorage.setItem('ql-build-checked', '1');
+  } catch (e) {}
+  var meta = document.querySelector('meta[name="ql-build"]');
+  if (!meta || !window.fetch) return;
+  var here = meta.getAttribute('content');
+  fetch(location.pathname, { cache: 'no-store', headers: { Range: 'bytes=0-2047' } })
+    .then(function (response) { return response.text(); })
+    .then(function (text) {
+      var found = text.match(/name="ql-build" content="([^"]+)"/);
+      if (found && found[1] && found[1] !== here) location.replace(location.pathname + '?v=' + found[1]);
+    })
+    .catch(function () {});
+})();
 </script>
 </body></html>
