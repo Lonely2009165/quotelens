@@ -571,9 +571,9 @@ table{max-width:100%}
   padding:28px 18px;background:radial-gradient(120% 120% at 50% 0%,#f8fbff 0%,var(--bg) 55%,#eaf0fa 100%);
   --slide:1;overflow:auto}
 body.rtl .ql-auth{--slide:-1}
-.ql-auth-card{position:relative;width:min(940px,100%);min-height:560px;background:#fff;border-radius:26px;
+.ql-auth-card{position:relative;width:min(940px,100%);min-height:620px;background:#fff;border-radius:26px;
   box-shadow:0 30px 70px #14243d26,0 2px 6px #14243d14;overflow:hidden;display:block}
-.ql-auth-form{position:absolute;inset-block:0;inset-inline-start:0;width:50%;padding:46px 54px;
+.ql-auth-form{position:absolute;inset-block:0;inset-inline-start:0;width:50%;padding:38px 50px;overflow-y:auto;
   display:flex;flex-direction:column;justify-content:center;gap:14px;background:#fff;
   transition:transform .6s ease-in-out,opacity .4s ease-in-out}
 .ql-auth-signin{z-index:2;opacity:1}
@@ -598,6 +598,16 @@ body.rtl .ql-auth{--slide:-1}
 .ql-auth-guest{align-self:center;background:none;border:0;color:var(--muted);font-weight:600;font-size:13px;
   cursor:pointer;padding:6px 4px}
 .ql-auth-guest:hover{color:var(--ink);text-decoration:underline}
+.ql-auth-error{display:none;color:#d1435b;font-size:12px;font-weight:600;margin-top:-2px}
+.ql-auth-error.show{display:block}
+.ql-auth-field input.invalid{border-color:#e08b98;background:#fff6f7}
+body.dark .ql-auth-field input.invalid{background:#2a1a20;border-color:#8d4653}
+.ql-auth-pass{position:relative;display:flex;align-items:center}
+.ql-auth-pass input{padding-inline-end:66px}
+.ql-auth-eye{position:absolute;inset-inline-end:8px;background:none;border:0;color:#3567e8;font-weight:700;
+  font-size:12px;cursor:pointer;padding:6px 8px;border-radius:8px}
+.ql-auth-eye:hover{background:#3567e814}
+body.dark .ql-auth-eye{color:#8fb0ff}
 .ql-auth-msg{min-height:18px;font-size:12.5px;color:#8a6d3b;background:#fff8e8;border:1px solid #f4e3b8;
   border-radius:10px;padding:9px 11px;display:none}
 .ql-auth-msg.show{display:block}
@@ -725,18 +735,32 @@ body.dark .ql-auth-brand small{color:var(--muted)}
 
     <form class="ql-auth-form ql-auth-signup" id="qlSignupForm" autocomplete="on" novalidate>
       <h2 data-i18n="signupTitle">Create Account</h2>
-      <p class="ql-auth-lede" data-i18n="signupLede">Name your company and choose the account you will sign in with.</p>
+      <p class="ql-auth-lede" data-i18n="signupLede">Choose the name, email and password you will sign in with.</p>
       <div class="ql-auth-field">
-        <label for="loginCompany" data-i18n="company">Name</label>
-        <input id="loginCompany" type="text" placeholder="Company legal or trading name" autocomplete="organization">
+        <label for="loginName" data-i18n="name">Name</label>
+        <input id="loginName" type="text" placeholder="Your name" autocomplete="name">
+        <span class="ql-auth-error" id="loginNameError"></span>
       </div>
       <div class="ql-auth-field">
         <label for="loginEmailNew" data-i18n="email">Email</label>
         <input id="loginEmailNew" type="email" placeholder="name@company.com" autocomplete="username">
+        <span class="ql-auth-error" id="loginEmailError"></span>
       </div>
       <div class="ql-auth-field">
         <label for="loginPasswordNew" data-i18n="password">Password</label>
-        <input id="loginPasswordNew" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+        <div class="ql-auth-pass">
+          <input id="loginPasswordNew" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+          <button class="ql-auth-eye" type="button" data-eye="loginPasswordNew" data-i18n="show">Show</button>
+        </div>
+        <span class="ql-auth-error" id="loginPasswordError"></span>
+      </div>
+      <div class="ql-auth-field">
+        <label for="loginConfirm" data-i18n="confirm">Confirm password</label>
+        <div class="ql-auth-pass">
+          <input id="loginConfirm" type="password" placeholder="Repeat the password" autocomplete="new-password">
+          <button class="ql-auth-eye" type="button" data-eye="loginConfirm" data-i18n="show">Show</button>
+        </div>
+        <span class="ql-auth-error" id="loginConfirmError"></span>
       </div>
       <div class="ql-auth-msg" id="loginMessageNew"></div>
       <button class="ql-auth-primary" id="loginCreate" type="submit" data-i18n="signupButton">Create Account</button>
@@ -2197,7 +2221,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   var TEXT = {
     en: {
       signinTitle: 'Sign In', signinLede: 'Use your company account to open your workspace.',
-      signupTitle: 'Create Account', signupLede: 'Name your company and choose the account you will sign in with.',
+      signupTitle: 'Create Account', signupLede: 'Choose the name, email and password you will sign in with.',
       email: 'Email', password: 'Password', company: 'Name',
       forgot: 'Forgot Your Password?', signinButton: 'Sign In', signupButton: 'Create Account',
       guest: 'Continue as guest', helloTitle: 'Hello, Friend!',
@@ -2212,11 +2236,16 @@ if(currentLanguage==='ar') applyLanguage('ar');
       resetNeedsEmail: 'Enter the email address first, then press Forgot Your Password?.',
       resetSent: 'Reset email sent. Open the link in it to choose a new password.',
       resetLocal: 'This account lives in this browser, so recovery uses its recovery code: Settings & data → Account & authentication → Reset password.',
-      createNote: 'Creating an account opens a company workspace for you. Save the recovery code it shows you.'
+      createNote: 'Creating an account opens a company workspace for you. Save the recovery code it shows you.',
+      name: 'Name', confirm: 'Confirm password', show: 'Show', hide: 'Hide',
+      errName: 'Enter your name.', errEmailEmpty: 'Enter your email address.',
+      errEmail: 'That email address does not look right.', errPasswordEmpty: 'Choose a password.',
+      errPasswordShort: 'Use at least 8 characters.', errConfirmEmpty: 'Repeat the password.',
+      errConfirm: 'The two passwords do not match.'
     },
     ar: {
       signinTitle: 'تسجيل الدخول', signinLede: 'استخدم حساب شركتك لفتح مساحة العمل.',
-      signupTitle: 'إنشاء حساب', signupLede: 'اكتب اسم الشركة واختر بيانات الدخول.',
+      signupTitle: 'إنشاء حساب', signupLede: 'اختر الاسم والبريد وكلمة المرور التي ستسجّل بها الدخول.',
       email: 'البريد الإلكتروني', password: 'كلمة المرور', company: 'الاسم',
       forgot: 'نسيت كلمة المرور؟', signinButton: 'تسجيل الدخول', signupButton: 'إنشاء حساب',
       guest: 'المتابعة كزائر', helloTitle: 'أهلاً بك!',
@@ -2231,7 +2260,12 @@ if(currentLanguage==='ar') applyLanguage('ar');
       resetNeedsEmail: 'اكتب البريد الإلكتروني أولاً ثم اضغط نسيت كلمة المرور؟.',
       resetSent: 'تم إرسال رسالة إعادة التعيين. افتح الرابط بداخلها لاختيار كلمة مرور جديدة.',
       resetLocal: 'هذا الحساب محفوظ في هذا المتصفح، والاستعادة تتم برمز الاستعادة: الإعدادات والبيانات ← الحساب ← إعادة تعيين كلمة المرور.',
-      createNote: 'إنشاء حساب يفتح مساحة عمل لشركتك. احفظ رمز الاستعادة الذي سيظهر لك.'
+      createNote: 'إنشاء حساب يفتح مساحة عمل لشركتك. احفظ رمز الاستعادة الذي سيظهر لك.',
+      name: 'الاسم', confirm: 'تأكيد كلمة المرور', show: 'إظهار', hide: 'إخفاء',
+      errName: 'اكتب اسمك.', errEmailEmpty: 'اكتب بريدك الإلكتروني.',
+      errEmail: 'صيغة البريد الإلكتروني غير صحيحة.', errPasswordEmpty: 'اختر كلمة مرور.',
+      errPasswordShort: 'استخدم 8 أحرف على الأقل.', errConfirmEmpty: 'أعد كتابة كلمة المرور.',
+      errConfirm: 'كلمتا المرور غير متطابقتين.'
     }
   };
 
@@ -2310,22 +2344,77 @@ if(currentLanguage==='ar') applyLanguage('ar');
     });
   }
 
+  function fieldError(errorId, inputId, text) {
+    var e = el(errorId);
+    if (e) { e.textContent = text || ''; e.classList.toggle('show', !!text); }
+    var input = el(inputId);
+    if (input) input.classList.toggle('invalid', !!text);
+  }
+
+  function clearCreateErrors() {
+    fieldError('loginNameError', 'loginName', '');
+    fieldError('loginEmailError', 'loginEmailNew', '');
+    fieldError('loginPasswordError', 'loginPasswordNew', '');
+    fieldError('loginConfirmError', 'loginConfirm', '');
+    signupMsg('');
+  }
+
+  function saveProfileName(name) {
+    try {
+      if (!window.firebase || !firebase.apps || !firebase.apps.length) return;
+      var user = firebase.auth().currentUser;
+      if (!user) return;
+      if (typeof user.updateProfile === 'function') user.updateProfile({ displayName: name });
+      if (typeof db !== 'undefined' && db) {
+        db.collection('users').doc(user.uid).update({ displayName: name, companyName: name }).catch(function () {});
+      }
+      if (el('userName')) el('userName').textContent = name;
+      if (el('menuUserName')) el('menuUserName').textContent = name;
+      var avatar = document.querySelector('.avatar');
+      if (avatar) avatar.textContent = (name[0] || 'Q').toUpperCase();
+    } catch (e) {}
+  }
+
   function submitCreate() {
-    var company = (el('loginCompany').value || '').trim();
+    clearCreateErrors();
+    var name = (el('loginName').value || '').trim();
     var email = (el('loginEmailNew').value || '').trim();
     var password = el('loginPasswordNew').value || '';
-    if (!company) return signupMsg(t('needCompany'));
-    if (!email) return signupMsg(t('needEmail'));
-    if (!password) return signupMsg(t('needPassword'));
-    handToSettings(email, password, company);
+    var confirm = el('loginConfirm').value || '';
+    var bad = false;
+    if (!name) { fieldError('loginNameError', 'loginName', t('errName')); bad = true; }
+    if (!email) { fieldError('loginEmailError', 'loginEmailNew', t('errEmailEmpty')); bad = true; }
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { fieldError('loginEmailError', 'loginEmailNew', t('errEmail')); bad = true; }
+    if (!password) { fieldError('loginPasswordError', 'loginPasswordNew', t('errPasswordEmpty')); bad = true; }
+    else if (password.length < 8) { fieldError('loginPasswordError', 'loginPasswordNew', t('errPasswordShort')); bad = true; }
+    if (!confirm) { fieldError('loginConfirmError', 'loginConfirm', t('errConfirmEmpty')); bad = true; }
+    else if (confirm !== password) { fieldError('loginConfirmError', 'loginConfirm', t('errConfirm')); bad = true; }
+    if (bad) return;
+
+    handToSettings(email, password, name);
     signupMsg(t('working'));
     if (el('createAccountBtn')) el('createAccountBtn').click();
     waitForSession(9000).then(function (ok) {
-      if (ok) { hideScreen(); return; }
-      var hint = (el('authMessage') && el('authMessage').textContent) || '';
-      signupMsg(hint || t('failed'));
+      if (!ok) {
+        var hint = (el('authMessage') && el('authMessage').textContent) || '';
+        signupMsg(hint || t('failed'));
+        return;
+      }
+      saveProfileName(name);
+      hideScreen();
     });
   }
+
+  // Show / hide on both password fields.
+  Array.prototype.forEach.call(screen.querySelectorAll('[data-eye]'), function (button) {
+    button.addEventListener('click', function () {
+      var input = el(button.getAttribute('data-eye'));
+      if (!input) return;
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.textContent = show ? t('hide') : t('show');
+    });
+  });
 
   if (el('qlSigninForm')) el('qlSigninForm').addEventListener('submit', function (e) { e.preventDefault(); submitSignin(); });
   if (el('qlSignupForm')) el('qlSignupForm').addEventListener('submit', function (e) { e.preventDefault(); submitCreate(); });
