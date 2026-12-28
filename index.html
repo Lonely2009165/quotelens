@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="069d3e618180"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="bc8ed3912c8b"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -4156,6 +4156,497 @@ if(currentLanguage==='ar') applyLanguage('ar');
   window.qlReloadProfile = loadProfile;
 })();
 
+</script>
+<script>
+/* QuoteLens: full Arabic coverage.
+ *
+ * The design ships a small English-to-Arabic dictionary that only reaches leaf elements with a
+ * single text node, so headings with nested markup, placeholders, tooltips, table cells drawn
+ * later and every string added after it was written stayed English. This layer keeps its own
+ * dictionary and re-applies it to the whole document whenever the page changes, in either
+ * direction, so the language switch is complete and reversible.
+ */
+(function () {
+  'use strict';
+  var AR = {
+ "SMART PROCUREMENT WORKSPACE": "مساحة عمل مشتريات ذكية",
+ "✓ Cost normalization": "توحيد التكاليف",
+ "✓ Supplier comparison": "مقارنة الموردين",
+ "✓ Clear reports": "تقارير واضحة",
+ "SUPPLIERS COMPARED": "موردون تمت مقارنتهم",
+ "POTENTIAL SAVING": "وفر محتمل",
+ "ONE CLEAR DECISION": "قرار واحد واضح",
+ "ALPHA SUPPLIES": "مؤسسة ألفا للتوريدات",
+ "✦ BEST PRICE": "أفضل سعر",
+ "Normalized cost / unit": "التكلفة الموحدة للوحدة",
+ "GLOBAL TRADE": "التجارة العالمية",
+ "SMART SOURCE": "المصدر الذكي",
+ "SMART BUYING INSIGHT": "رؤية شراء ذكية",
+ "SAMPLE PREVIEW · THREE OFFERS · ONE SMARTER CHOICE": "معاينة تجريبية · ثلاثة عروض · قرار أذكى",
+ "BUILT FOR BETTER DECISIONS": "مصمم لقرارات أفضل",
+ "SMART PROCUREMENT": "مشتريات ذكية",
+ "Profile": "الملف الشخصي",
+ "Normalize offers, compare real unit costs, and make evidence-based purchasing decisions.": "وحّد العروض، وقارن تكلفة الوحدة الحقيقية، واتخذ قرارات شراء مبنية على الأدلة.",
+ "You are all caught up. Add quotations to receive workspace updates.": "لا توجد تحديثات جديدة. أضف عروض أسعار لتصلك تحديثات مساحة العمل.",
+ "＋ Add a quotation": "أضف عرض سعر",
+ "Guest workspace": "مساحة عمل زائر",
+ "♙ Profile": "الملف الشخصي",
+ "⚙ Account settings": "إعدادات الحساب",
+ "♙ Lock workspace": "قفل مساحة العمل",
+ "↪ Sign out": "تسجيل الخروج",
+ "See the real cost. Choose with confidence.": "شاهد التكلفة الحقيقية. واختر بثقة.",
+ "QuoteLens turns supplier quotations into comparable unit costs, clear savings opportunities and purchasing evidence — all in one workspace.": "يحوّل QuoteLens عروض الموردين إلى تكاليف وحدات قابلة للمقارنة، وفرص وفر واضحة، وأدلة شراء، كل ذلك في مساحة عمل واحدة.",
+ "＋ Add supplier quotation": "أضف عرض سعر من مورد",
+ "Explore with sample data": "استكشف ببيانات تجريبية",
+ "BEST UNIT COST": "أفضل تكلفة وحدة",
+ "↓ 18% vs. highest offer": "أقل 18% من أعلى عرض",
+ "✦ Price intelligence": "تحليل الأسعار",
+ "Appears after your first quotation": "يظهر بعد أول عرض سعر",
+ "Import a file or add an offer": "استورد ملفًا أو أضف عرضًا",
+ "Calculated after adding offers": "يُحسب بعد إضافة العروض",
+ "Shows the price difference": "يوضح فرق السعر",
+ "Your procurement workspace": "مساحة عمل المشتريات",
+ "Local browser workspace · Connect Firebase to share company data across devices.": "مساحة عمل محلية في المتصفح · اربط Firebase لمشاركة بيانات الشركة بين الأجهزة.",
+ "LOCAL MODE": "الوضع المحلي",
+ "HOW IT WORKS": "كيف يعمل",
+ "From supplier quote to confident decision": "من عرض المورد إلى قرار واثق",
+ "A simple 4-step workflow": "خطوات أربع بسيطة",
+ "Collect": "اجمع",
+ "Upload Excel, CSV or enter an offer.": "ارفع Excel أو CSV أو أدخل عرضًا.",
+ "Normalize": "وحّد",
+ "Convert pack sizes into comparable units.": "حوّل أحجام العبوات إلى وحدات قابلة للمقارنة.",
+ "Compare": "قارن",
+ "Review suppliers, prices and delivery.": "راجع الموردين والأسعار والتسليم.",
+ "Decide": "قرّر",
+ "Export evidence for your purchase decision.": "صدّر الأدلة لقرار الشراء.",
+ "PRODUCT": "المنتج",
+ "QUANTITY": "الكمية",
+ "UNIT COST": "تكلفة الوحدة",
+ "STATUS": "الحالة",
+ "No quotations yet. Add your first offer to see supplier activity, compare prices and build your report.": "لا توجد عروض أسعار بعد. أضف أول عرض لترى نشاط الموردين وتقارن الأسعار وتبني تقريرك.",
+ "A quick view of supplier unit-cost averages": "نظرة سريعة على متوسطات تكلفة الوحدة للموردين",
+ "LIVE FROM YOUR DATA": "مباشر من بياناتك",
+ "Your comparison chart will appear here": "سيظهر مخطط المقارنة هنا",
+ "Add at least one quotation to start tracking supplier costs.": "أضف عرض سعر واحدًا على الأقل لتبدأ متابعة تكاليف الموردين.",
+ "＋ Add quotation": "أضف عرض سعر",
+ "Figures are calculated only from quotations saved in this workspace — not live market prices.": "الأرقام محسوبة فقط من عروض الأسعار المحفوظة في مساحة العمل هذه، وليست أسعار سوق مباشرة.",
+ "The value behind each step": "القيمة خلف كل خطوة",
+ "01 · ORGANIZE": "01 · نظّم",
+ "Keep supplier offers together instead of searching through separate emails and spreadsheets.": "احفظ عروض الموردين في مكان واحد بدلًا من البحث بين رسائل وملفات متفرقة.",
+ "02 · NORMALIZE": "02 · وحّد",
+ "Convert different pack sizes and quantities into a comparable unit price.": "حوّل أحجام العبوات والكميات المختلفة إلى سعر وحدة قابل للمقارنة.",
+ "03 · DECIDE": "03 · قرّر",
+ "See the price difference and export a clear record to support your purchasing decision.": "اعرف فرق السعر وصدّر سجلًا واضحًا يدعم قرار الشراء.",
+ "QUOTELENS WORKSPACE": "مساحة عمل QuoteLens",
+ "Turn supplier quotes into smarter decisions.": "حوّل عروض الموردين إلى قرارات أذكى.",
+ "Bring every offer into one place. Upload a spreadsheet or add a quotation manually — QuoteLens will organize the numbers for you.": "اجمع كل عرض في مكان واحد. ارفع ملفًا أو أضف عرضًا يدويًا، وسينظم QuoteLens الأرقام لك.",
+ "✓ Easy import": "استيراد سهل",
+ "✓ Unit-cost normalization": "توحيد تكلفة الوحدة",
+ "✓ Clear comparison": "مقارنة واضحة",
+ "QUOTE SUMMARY": "ملخص العرض",
+ "↓ optimized": "محسّن",
+ "✦ SMART MATCH": "مطابقة ذكية",
+ "STEP 01 · IMPORT": "الخطوة 01 · الاستيراد",
+ "Bring your quotations in": "أدخل عروضك",
+ "Choose the method that works best for you.": "اختر الطريقة الأنسب لك.",
+ "⌑ Your data stays in this workspace": "بياناتك تبقى في مساحة العمل هذه",
+ "Import a supplier quotation spreadsheet. QuoteLens reads the rows and prepares them for comparison.": "استورد ملف عروض الموردين. يقرأ QuoteLens الصفوف ويجهزها للمقارنة.",
+ "RECOMMENDED · EXCEL / CSV": "مُوصى به · Excel / CSV",
+ "Drop your quotation file here": "أفلت ملف العروض هنا",
+ "or": "أو",
+ "browse files": "تصفح الملفات",
+ "from your device": "من جهازك",
+ "MAX FILE SIZE DEPENDS ON YOUR BROWSER": "الحد الأقصى لحجم الملف يعتمد على المتصفح",
+ "Required:": "المطلوب:",
+ "Supplier, Product, Quantity, Total Price.": "المورد، المنتج، الكمية، السعر الإجمالي.",
+ "Unit and pack size are optional. Excel imports use the first worksheet. After import, review the offers before comparing them.": "الوحدة وحجم العبوة اختياريان. استيراد Excel يستخدم أول ورقة عمل. بعد الاستيراد، راجع العروض قبل مقارنتها.",
+ "Prepare your file": "جهّز ملفك",
+ "Match these column names so every offer can be read correctly.": "استخدم أسماء الأعمدة هذه ليُقرأ كل عرض بشكل صحيح.",
+ "EXAMPLE SPREADSHEET": "ملف نموذجي",
+ "● READY": "جاهز",
+ "QTY": "الكمية",
+ "UNIT": "الوحدة",
+ "PRICE": "السعر",
+ "Alpha": "ألفا",
+ "Paper": "ورق",
+ "Box": "صندوق",
+ "Global": "عالمي",
+ "Piece": "قطعة",
+ "Pro tip": "نصيحة",
+ "For boxes and cartons, include the pack size so QuoteLens can compare the real cost per piece.": "للصناديق والكراتين، أدخل حجم العبوة ليتمكن QuoteLens من مقارنة التكلفة الحقيقية للقطعة.",
+ "STEP 02 · MANUAL ENTRY": "الخطوة 02 · إدخال يدوي",
+ "Or add a quotation manually": "أو أضف عرض سعر يدويًا",
+ "Carton": "كرتونة",
+ "Kilogram (kg)": "كيلوجرام (كجم)",
+ "Gram (g)": "جرام (جم)",
+ "Liter (L)": "لتر",
+ "Milliliter (ml)": "مليلتر",
+ "Meter (m)": "متر",
+ "Centimeter (cm)": "سنتيمتر",
+ "Units per pack": "عدد الوحدات في العبوة",
+ "(optional)": "(اختياري)",
+ "Total price (EGP)": "السعر الإجمالي (جنيه)",
+ "Delivery days": "أيام التسليم",
+ "Net 30 days": "صافي 30 يومًا",
+ "Net 60 days": "صافي 60 يومًا",
+ "Matches the required specification": "مطابق للمواصفات المطلوبة",
+ "Does not match": "غير مطابق",
+ "Notes": "ملاحظات",
+ "Your quotation will be saved to this workspace.": "سيُحفظ عرضك في مساحة العمل هذه.",
+ "＋ Save quotation": "حفظ عرض السعر",
+ "SUPPLIER RELATIONSHIPS": "علاقات الموردين",
+ "Know who you buy from.": "اعرف ممن تشتري.",
+ "Review supplier activity and average quoted unit costs from your saved offers.": "راجع نشاط الموردين ومتوسط تكلفة الوحدة من عروضك المحفوظة.",
+ "Registered suppliers": "الموردون المسجلون",
+ "Suppliers found in quotations": "موردون ظهروا في العروض",
+ "Products quoted": "منتجات مسعّرة",
+ "Distinct product names": "أسماء منتجات مختلفة",
+ "Average delivery": "متوسط التسليم",
+ "Days, where provided": "بالأيام عند توفرها",
+ "This directory is built automatically from supplier names in your saved quotations. No separate supplier setup is required.": "يُبنى هذا الدليل تلقائيًا من أسماء الموردين في عروضك المحفوظة. لا حاجة لإعداد موردين منفصل.",
+ "OFFERS": "العروض",
+ "PRODUCTS": "المنتجات",
+ "AVERAGE UNIT COST": "متوسط تكلفة الوحدة",
+ "DELIVERY INFO": "معلومات التسليم",
+ "No supplier records yet": "لا توجد سجلات موردين بعد",
+ "Supplier names are created automatically when you add or import quotations.": "تُنشأ أسماء الموردين تلقائيًا عند إضافة العروض أو استيرادها.",
+ "Add the first quotation": "أضف أول عرض سعر",
+ "PURCHASING DECISIONS": "قرارات الشراء",
+ "Compare like with like.": "قارن المتماثل بالمتماثل.",
+ "Find the strongest offer after accounting for quantity and pack size.": "اعثر على أفضل عرض بعد حساب الكمية وحجم العبوة.",
+ "Unit cost is calculated from total price ÷ quantity ÷ pack size. Conversions are applied only within supported measurement families. Confirm pack sizes and product specifications before purchasing.": "تُحسب تكلفة الوحدة من السعر الإجمالي ÷ الكمية ÷ حجم العبوة. تُطبّق التحويلات فقط داخل عائلات القياس المدعومة. تحقق من أحجام العبوات والمواصفات قبل الشراء.",
+ "OFFERED QTY": "الكمية المعروضة",
+ "NORMALIZED UNIT COST": "تكلفة الوحدة الموحدة",
+ "No quotations to compare yet": "لا توجد عروض للمقارنة بعد",
+ "Add at least one supplier offer. Add the same product from multiple suppliers to make a useful price comparison.": "أضف عرضًا واحدًا على الأقل. أضف نفس المنتج من عدة موردين لمقارنة سعرية مفيدة.",
+ "COST INTELLIGENCE": "تحليل التكاليف",
+ "Understand the numbers behind every offer.": "افهم الأرقام خلف كل عرض.",
+ "Explore unit-cost differences and identify the lowest comparable offer.": "استكشف فروق تكلفة الوحدة وحدد أقل عرض قابل للمقارنة.",
+ "How to use this page": "كيف تستخدم هذه الصفحة",
+ "Choose a product from the list. The chart compares each supplier's cost per comparable unit, while the recommendation highlights the lowest recorded price.": "اختر منتجًا من القائمة. يقارن المخطط تكلفة كل مورد للوحدة القابلة للمقارنة، وتُبرز التوصية أقل سعر مسجل.",
+ "Supplier prices for the selected product": "أسعار الموردين للمنتج المختار",
+ "EGP / UNIT": "جنيه / وحدة",
+ "SELECT PRODUCT": "اختر المنتج",
+ "No products available — add quotations first": "لا توجد منتجات متاحة، أضف عروضًا أولًا",
+ "No product selected yet": "لم يُختر منتج بعد",
+ "Add quotations to generate a supplier cost chart.": "أضف عروضًا لإنشاء مخطط تكاليف الموردين.",
+ "Add quotations": "أضف عروضًا",
+ "Lowest normalized price in the selected product group": "أقل سعر موحد في مجموعة المنتج المختارة",
+ "Your recommendation will appear here": "ستظهر توصيتك هنا",
+ "Add one or more quotations for the same product. QuoteLens will identify the lowest normalized price.": "أضف عرضًا أو أكثر لنفس المنتج، وسيحدد QuoteLens أقل سعر موحد.",
+ "This recommendation is based on price only. It does not score product quality or supplier reliability. Check specifications, delivery, warranty and payment terms before purchasing.": "هذه التوصية مبنية على السعر فقط، ولا تقيّم جودة المنتج أو موثوقية المورد. تحقق من المواصفات والتسليم والضمان وشروط الدفع قبل الشراء.",
+ "What these numbers mean": "ماذا تعني هذه الأرقام",
+ "Updates when you select a product": "يتحدث عند اختيار منتج",
+ "Offers in selected group": "عروض في المجموعة المختارة",
+ "Number of supplier quotations for this product.": "عدد عروض الموردين لهذا المنتج.",
+ "Lowest normalized cost": "أقل تكلفة موحدة",
+ "Cheapest cost per comparable unit.": "أرخص تكلفة للوحدة القابلة للمقارنة.",
+ "Price spread": "فرق السعر",
+ "Difference between the highest and lowest unit cost.": "الفرق بين أعلى وأقل تكلفة وحدة.",
+ "DECISION INPUT": "مدخلات القرار",
+ "Enter the item name.": "أدخل اسم الصنف.",
+ "No offers evaluated yet.": "لم تُقيَّم عروض بعد.",
+ "No eligible offer": "لا يوجد عرض مؤهل",
+ "The quantity model needs a valid requirement": "نموذج الكمية يحتاج متطلبات صحيحة",
+ "PURCHASING EVIDENCE": "أدلة الشراء",
+ "Turn comparisons into clear reports.": "حوّل المقارنات إلى تقارير واضحة.",
+ "Export the offers and calculations currently saved in your workspace.": "صدّر العروض والحسابات المحفوظة حاليًا في مساحة عملك.",
+ "↓ Export CSV": "تصدير CSV",
+ "↓ Export Excel": "تصدير Excel",
+ "↓ Export ranking CSV": "تصدير الترتيب CSV",
+ "Total quotations:": "إجمالي العروض:",
+ "Unique suppliers:": "موردون مختلفون:",
+ "Products:": "المنتجات:",
+ "Lowest recorded unit cost:": "أقل تكلفة وحدة مسجلة:",
+ "No data yet": "لا توجد بيانات بعد",
+ "Share the original supplier offers alongside normalized unit costs. Exports include the quotations currently saved in this workspace, so the purchasing decision can be reviewed later.": "شارك عروض الموردين الأصلية مع تكاليف الوحدة الموحدة. تتضمن الصادرات العروض المحفوظة في مساحة العمل هذه، ليمكن مراجعة قرار الشراء لاحقًا.",
+ "Your profile": "ملفك الشخصي",
+ "The name and picture that appear in the workspace header and account menu.": "الاسم والصورة الظاهرين في رأس مساحة العمل وقائمة الحساب.",
+ "CLOUD ACCOUNT": "حساب سحابي",
+ "Guest": "زائر",
+ "Your quotations stay in this browser": "عروضك تبقى في هذا المتصفح",
+ "GUEST": "زائر",
+ "Create workspace": "أنشئ مساحة عمل",
+ "Edit profile": "تعديل الملف الشخصي",
+ "Keep your work in a real account": "احفظ عملك في حساب حقيقي",
+ "A guest account lives only in this browser. Create a free account and your quotations, name and picture follow you to any device.": "حساب الزائر موجود في هذا المتصفح فقط. أنشئ حسابًا مجانيًا لتنتقل عروضك واسمك وصورتك معك إلى أي جهاز.",
+ "Create a free account": "أنشئ حسابًا مجانيًا",
+ "Your guest quotations are copied into the new account when you sign up.": "تُنقل عروض الزائر إلى الحساب الجديد عند إنشائه.",
+ "Change your display name and picture.": "غيّر اسمك الظاهر وصورتك.",
+ "Display name": "الاسم الظاهر",
+ "Between 2 and 60 characters.": "بين 2 و60 حرفًا.",
+ "Profile picture": "صورة الملف الشخصي",
+ "Choose image": "اختر صورة",
+ "PNG or JPG. It is resized to 160 px and stored with your account.": "PNG أو JPG. تُصغَّر إلى 160 بكسل وتُحفظ مع حسابك.",
+ "Remove picture": "احذف الصورة",
+ "Save changes": "حفظ التغييرات",
+ "Cancel": "إلغاء",
+ "Security": "الأمان",
+ "Sign out here, or set a new password.": "سجّل الخروج من هنا، أو عيّن كلمة مرور جديدة.",
+ "Change password": "تغيير كلمة المرور",
+ "Recovery code": "رمز الاستعادة",
+ "New password": "كلمة مرور جديدة",
+ "Save new password": "حفظ كلمة المرور الجديدة",
+ "Delete account": "حذف الحساب",
+ "Permanently remove your account, your profile and every quotation saved with it.": "احذف حسابك وملفك وكل عرض محفوظ معه نهائيًا.",
+ "PERMANENT": "نهائي",
+ "This cannot be undone.": "لا يمكن التراجع عن هذا.",
+ "Delete this account?": "حذف هذا الحساب؟",
+ "Your profile, your account and every quotation saved with it will be gone permanently. This cannot be undone.": "سيُحذف ملفك وحسابك وكل عرض محفوظ معه نهائيًا. لا يمكن التراجع عن هذا.",
+ "Type DELETE to confirm": "اكتب DELETE للتأكيد",
+ "Your password": "كلمة مرورك",
+ "Firebase needs a fresh sign-in before it deletes an account.": "يحتاج Firebase تسجيل دخول جديدًا قبل حذف الحساب.",
+ "Delete permanently": "احذف نهائيًا",
+ "Personalize your workspace and account.": "خصص مساحة عملك وحسابك.",
+ "Company / workspace name": "اسم الشركة / مساحة العمل",
+ "Appearance": "المظهر",
+ "Choose the theme that works best for you.": "اختر النمط الأنسب لك.",
+ "☾ Switch light / dark mode": "تبديل الوضع الفاتح / الداكن",
+ "Your quotations are saved with your account and come back when you sign in again on another device.": "تُحفظ عروضك مع حسابك وتعود عند تسجيل الدخول من جهاز آخر.",
+ "Clearing removes the quotations from this account. Your account and profile stay as they are.": "المسح يحذف العروض من هذا الحساب، ويبقى حسابك وملفك كما هما.",
+ "Firebase connection": "اتصال Firebase",
+ "Connect this workspace to Firebase to share it across devices. Accounts, sign-in and passwords live on the profile page.": "اربط مساحة العمل بـ Firebase لمشاركتها بين الأجهزة. الحسابات وتسجيل الدخول وكلمات المرور في صفحة الملف الشخصي.",
+ "CONNECTED": "متصل",
+ "Firebase app initialized. Authentication and Cloud Firestore are available; deploy the included security rules before using company data.": "تم تهيئة تطبيق Firebase. المصادقة وCloud Firestore متاحتان؛ انشر قواعد الأمان المرفقة قبل استخدام بيانات الشركة.",
+ "Firebase Web App configuration (JSON)": "إعدادات تطبيق Firebase (JSON)",
+ "Company name (required when creating a new company account)": "اسم الشركة (مطلوب عند إنشاء حساب شركة جديد)",
+ "Email address": "البريد الإلكتروني",
+ "Password": "كلمة المرور",
+ "Show password": "إظهار كلمة المرور",
+ "(password reset only)": "(لإعادة تعيين كلمة المرور فقط)",
+ "Reset password": "إعادة تعيين كلمة المرور",
+ "A recovery code is shown once when an account is created here. Save it: it is the only way back in if the password is lost.": "يُعرض رمز الاستعادة مرة واحدة عند إنشاء الحساب هنا. احفظه: فهو الطريق الوحيد للعودة إذا فُقدت كلمة المرور.",
+ "Create the first company owner account, then invite teammates from Company team access.": "أنشئ حساب مالك الشركة الأول، ثم ادعُ زملاءك من وصول فريق الشركة.",
+ "Cloud database: signed out. Local browser data remains available.": "قاعدة البيانات السحابية: غير مسجل الدخول. بيانات المتصفح المحلية متاحة.",
+ "Company team access": "وصول فريق الشركة",
+ "The company owner can generate a one-time invitation code for a teammate. The teammate signs in with their own email, then redeems the code to join this company workspace.": "يمكن لمالك الشركة إنشاء رمز دعوة لمرة واحدة لزميل. يسجّل الزميل الدخول ببريده ثم يستخدم الرمز للانضمام إلى مساحة عمل الشركة.",
+ "Teammate email": "بريد الزميل",
+ "Invitation code": "رمز الدعوة",
+ "Generate invite": "إنشاء دعوة",
+ "Join company": "انضم للشركة",
+ "Teammates join with a one-time code.": "ينضم الزملاء برمز لمرة واحدة.",
+ "Analysis engine": "محرك التحليل",
+ "Every figure comes from a deterministic operations-research model: mandatory requirement rules, min-max normalisation, weighted multi-criteria scoring, sensitivity analysis and an integer purchase-quantity model. Firebase Authentication manages sign-in and Cloud Firestore stores each company workspace after setup; no AI model, no machine learning and no external price feed are involved.": "كل رقم يأتي من نموذج بحوث عمليات حتمي: قواعد المتطلبات الإلزامية، والتوحيد بالحد الأدنى والأقصى، والتقييم الموزون متعدد المعايير، وتحليل الحساسية، ونموذج كميات شراء صحيحة. يدير Firebase المصادقة ويحفظ Cloud Firestore مساحة عمل كل شركة بعد الإعداد؛ ولا يوجد نموذج ذكاء اصطناعي ولا تعلم آلي ولا تغذية أسعار خارجية.",
+ "Connection status:": "حالة الاتصال:",
+ "Local quotation storage.": "تخزين محلي للعروض.",
+ "This version does not claim to use live supplier, competitor or market data.": "هذا الإصدار لا يدّعي استخدام بيانات مباشرة للموردين أو المنافسين أو السوق.",
+ "· Smart Procurement Intelligence": "· ذكاء مشتريات ذكي",
+ "Clear comparisons. Confident decisions.": "مقارنات واضحة. قرارات واثقة.",
+ "© 2026 QuoteLens. All rights reserved.": "© 2026 QuoteLens. جميع الحقوق محفوظة.",
+ "If you are using local mode, unlock returns to the workspace.": "في الوضع المحلي، يعيدك فتح القفل إلى مساحة العمل.",
+ "Your name": "اسمك",
+ "At least 8 characters": "8 أحرف على الأقل",
+ "Repeat the password": "أعد كتابة كلمة المرور",
+ "e.g. Nile Supplies": "مثال: مؤسسة النيل للتوريدات",
+ "e.g. A4 Office Paper": "مثال: ورق A4 للمكاتب",
+ "e.g. 10": "مثال: 10",
+ "e.g. 10 pieces per box": "مثال: 10 قطع في الصندوق",
+ "e.g. 1250": "مثال: 1250",
+ "e.g. 4 days": "مثال: 4 أيام",
+ "Warranty, quality, payment terms...": "الضمان، الجودة، شروط الدفع...",
+ "Search suppliers...": "ابحث عن مورد...",
+ "Search product or supplier...": "ابحث عن منتج أو مورد...",
+ "e.g. A4 80 gsm": "مثال: A4 80 جم",
+ "e.g. Nile Manufacturing": "مثال: مصانع النيل",
+ "Paste your Firebase web app config JSON here": "الصق إعدادات تطبيق Firebase (JSON) هنا",
+ "Company legal or trading name": "الاسم القانوني أو التجاري للشركة",
+ "Paste invitation code": "الصق رمز الدعوة",
+ "Account password": "كلمة مرور الحساب",
+ "Collapse sidebar": "طي الشريط الجانبي",
+ "Change language": "تغيير اللغة",
+ "Switch theme": "تبديل النمط",
+ "Account": "الحساب",
+ "Copy invitation code": "نسخ رمز الدعوة",
+ "Open your profile": "افتح ملفك الشخصي",
+ "Quotation saved in this browser.": "تم حفظ عرض السعر في هذا المتصفح.",
+ "Sign in first, then generate an invitation code.": "سجّل الدخول أولًا، ثم أنشئ رمز دعوة.",
+ "Code copied.": "تم نسخ الكود.",
+ "Enter your teammate’s email first. The code only works for that address.": "أدخل بريد زميلك أولًا. الرمز يعمل لهذا العنوان فقط.",
+ "That email address does not look right.": "هذا البريد الإلكتروني لا يبدو صحيحًا.",
+ "Generate a code and share it with your teammate. Each code works once and expires in 7 days.": "أنشئ رمزًا وشاركه مع زميلك. يعمل كل رمز مرة واحدة وينتهي خلال 7 أيام.",
+ "Generate a code first.": "أنشئ رمزًا أولًا.",
+ "Generating a code…": "جارٍ إنشاء الرمز…",
+ "Checking the code…": "جارٍ التحقق من الرمز…",
+ "Could not create the invitation. Nothing was changed.": "تعذّر إنشاء الدعوة. لم يتغير شيء.",
+ "Could not join that company. Nothing was changed.": "تعذّر الانضمام إلى هذه الشركة. لم يتغير شيء.",
+ "That invitation code does not exist. Check it and try again.": "رمز الدعوة غير موجود. تحقق منه وحاول مرة أخرى.",
+ "That invitation code has already been used.": "تم استخدام رمز الدعوة بالفعل.",
+ "That invitation code has expired.": "انتهت صلاحية رمز الدعوة.",
+ "Paste the invitation code you were given.": "الصق رمز الدعوة الذي وصلك.",
+ "Sign in with your own account first, then join the company.": "سجّل الدخول بحسابك أولًا، ثم انضم إلى الشركة.",
+ "You joined the company workspace.": "انضممت إلى مساحة عمل الشركة.",
+ "Signed in to your company account.": "تم تسجيل الدخول إلى حساب شركتك.",
+ "Signed in. Loading your company workspace…": "تم تسجيل الدخول. جارٍ تحميل مساحة عمل شركتك…",
+ "Signed in. Your workspace is loading; this account is kept, no second account was created.": "تم تسجيل الدخول. مساحة عملك قيد التحميل، وهذا الحساب محفوظ دون إنشاء حساب ثانٍ.",
+ "Signed out. You are back in the guest workspace.": "تم تسجيل الخروج. عدت إلى مساحة عمل الزائر.",
+ "Still connecting to your account. Try again in a moment.": "لا يزال الاتصال بحسابك جاريًا. حاول بعد لحظات.",
+ "The workspace is still starting up. Try again in a moment.": "مساحة العمل لا تزال قيد التشغيل. حاول بعد لحظات.",
+ "Guest workspace: everything works, but nothing is saved to an account. Create an account to keep your work.": "مساحة عمل الزائر: كل شيء يعمل، لكن لا يُحفظ شيء في حساب. أنشئ حسابًا لحفظ عملك.",
+ "Account created in this browser and signed in. Save the recovery code shown below.": "تم إنشاء الحساب في هذا المتصفح وتسجيل الدخول. احفظ رمز الاستعادة الظاهر أدناه.",
+ "Enter the company name for this workspace.": "أدخل اسم الشركة لمساحة العمل هذه.",
+ "Enter your email and password.": "أدخل بريدك وكلمة المرور.",
+ "Enter your email, the recovery code and a new password.": "أدخل بريدك ورمز الاستعادة وكلمة مرور جديدة.",
+ "This email already has a QuoteLens account. Sign in with it instead of creating another one.": "هذا البريد له حساب QuoteLens بالفعل. سجّل الدخول به بدلًا من إنشاء حساب آخر.",
+ "Your account is not attached to a company workspace yet.": "حسابك غير مرتبط بمساحة عمل شركة بعد.",
+ "Password reset. Sign in with the new password.": "تمت إعادة تعيين كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.",
+ "Hide password": "إخفاء كلمة المرور",
+ "Drop a CSV or Excel file (.csv, .xlsx or .xls).": "أفلت ملف CSV أو Excel (.csv أو .xlsx أو .xls).",
+ "The Excel library needs an internet connection. Use the CSV export instead.": "مكتبة Excel تحتاج اتصالًا بالإنترنت. استخدم تصدير CSV بدلًا منها.",
+ "This browser will not take a dropped file. Use browse files instead.": "هذا المتصفح لا يقبل الملفات المسحوبة. استخدم تصفح الملفات.",
+ "Cloud database: not available yet. Browser storage is active.": "قاعدة البيانات السحابية غير متاحة بعد. التخزين في المتصفح يعمل.",
+ "Your session has ended. Sign in again below.": "انتهت جلستك. سجّل الدخول مرة أخرى أدناه.",
+ "Notifications": "الإشعارات",
+ "Expand sidebar": "توسيع الشريط الجانبي",
+ "1 view": "عرض واحد",
+ "Procurement Manager": "مدير المشتريات",
+ "QuoteLens welcome screen": "شاشة ترحيب QuoteLens",
+ "Supplier comparison preview": "معاينة مقارنة الموردين",
+ "QuoteLens sign in": "تسجيل الدخول إلى QuoteLens",
+ "Workspace administrator": "مسؤول مساحة العمل"
+};
+  var ATTRS = ['placeholder', 'title', 'aria-label'];
+  var touched = [];
+  var touchedAttrs = [];
+
+  function isArabic() { return !!(document.body && document.body.classList.contains('rtl')); }
+
+  // The design keeps its own small dictionary for the strings it knew about. Fall back to it so
+  // text the page rewrites after the switch (page titles, for one) is covered too.
+  function shipped(key) {
+    try {
+      if (typeof translations !== 'undefined' && translations && translations[key]) return translations[key];
+    } catch (e) {}
+    return '';
+  }
+
+  var PATTERNS = [
+    [/^Invitation code (\S+) \u2014 send it to (\S+?)\. It works once, only for that address, and expires in 7 days\.$/,
+      function (m) { return 'رمز الدعوة ' + m[1] + ' \u2014 أرسله إلى ' + m[2] + '. يعمل مرة واحدة، لهذا العنوان فقط، وينتهي خلال 7 أيام.'; }],
+    [/^This code was issued to (\S+?)\. Sign in with that address to join\.$/,
+      function (m) { return 'صدر هذا الرمز إلى ' + m[1] + '. سجّل الدخول بهذا العنوان للانضمام.'; }],
+    [/^Signed in as (\S+?)\.$/, function (m) { return 'تم تسجيل الدخول باسم ' + m[1] + '.'; }],
+    [/^You have (\d+) quotation\(s\) saved in this workspace\. Review comparisons for the latest lowest unit costs\.$/,
+      function (m) { return 'لديك ' + m[1] + ' عرض محفوظ في مساحة العمل هذه. راجع المقارنات لأحدث تكاليف وحدة.'; }],
+  ];
+
+  function pattern(text) {
+    for (var i = 0; i < PATTERNS.length; i += 1) {
+      var m = PATTERNS[i][0].exec(text);
+      if (m) return PATTERNS[i][1](m);
+    }
+    return '';
+  }
+
+  function lookup(text) {
+    var s = String(text == null ? '' : text).trim();
+    if (!s) return '';
+    if (Object.prototype.hasOwnProperty.call(AR, s)) return AR[s];
+    var known = shipped(s);
+    if (known) return known;
+    var pat = pattern(s);
+    if (pat) return pat;
+    var m = /^([^A-Za-z0-9\u0600-\u06FF]+)\s*(.+)$/.exec(s);
+    if (m && Object.prototype.hasOwnProperty.call(AR, m[2])) return m[1] + ' ' + AR[m[2]];
+    if (m) { var tail = shipped(m[2]); if (tail) return m[1] + ' ' + tail; }
+    return '';
+  }
+
+  function translateNode(node) {
+    if (node.__qlEn !== undefined) return;
+    var raw = node.nodeValue;
+    if (!raw || !raw.trim()) return;
+    var ar = lookup(raw);
+    if (!ar) return;
+    node.__qlEn = raw;
+    var lead = (raw.match(/^\s*/) || [''])[0];
+    var trail = (raw.match(/\s*$/) || [''])[0];
+    node.nodeValue = lead + ar + trail;
+    touched.push(node);
+  }
+
+  function restoreNode(node) {
+    if (node.__qlEn === undefined) return;
+    try { node.nodeValue = node.__qlEn; } catch (e) {}
+    delete node.__qlEn;
+  }
+
+  function walk(root, fn) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var node;
+    while ((node = walker.nextNode())) {
+      var parent = node.parentNode;
+      if (!parent) continue;
+      var tag = parent.nodeName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') continue;
+      if (parent.closest && parent.closest('#loginScreen')) continue;
+      fn(node);
+    }
+  }
+
+  function translateAttrs() {
+    ATTRS.forEach(function (attr) {
+      var nodes = document.querySelectorAll('[' + attr + ']');
+      for (var i = 0; i < nodes.length; i += 1) {
+        var el = nodes[i];
+        if (!el.__qlAttr) el.__qlAttr = {};
+        if (el.__qlAttr[attr] !== undefined) continue;
+        var value = el.getAttribute(attr);
+        if (!value || !value.trim()) continue;
+        var ar = lookup(value);
+        if (!ar) continue;
+        el.__qlAttr[attr] = value;
+        el.setAttribute(attr, ar);
+        touchedAttrs.push({ el: el, attr: attr });
+      }
+    });
+  }
+
+  function restoreAttrs() {
+    for (var i = 0; i < touchedAttrs.length; i += 1) {
+      var item = touchedAttrs[i];
+      try { item.el.setAttribute(item.attr, item.el.__qlAttr[item.attr]); } catch (e) {}
+      if (item.el.__qlAttr) delete item.el.__qlAttr[item.attr];
+    }
+    touchedAttrs.length = 0;
+  }
+
+  function apply() {
+    if (!document.body) return;
+    if (isArabic()) {
+      walk(document.body, translateNode);
+      translateAttrs();
+      return;
+    }
+    for (var i = 0; i < touched.length; i += 1) restoreNode(touched[i]);
+    touched.length = 0;
+    restoreAttrs();
+  }
+
+  var timer = null;
+  function schedule() {
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; apply(); }, 50);
+  }
+
+  if (window.MutationObserver) {
+    new MutationObserver(function (records) {
+      for (var i = 0; i < records.length; i += 1) {
+        if (records[i].type === 'childList' && records[i].addedNodes.length) return schedule();
+        if (records[i].type === 'characterData') return schedule();
+        if (records[i].type === 'attributes') return schedule();
+      }
+    }).observe(document.documentElement, {
+      childList: true, subtree: true, characterData: true,
+      attributes: true, attributeFilter: ATTRS,
+    });
+  }
+
+  document.addEventListener('click', function () { setTimeout(apply, 60); setTimeout(apply, 400); }, true);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule);
+  else schedule();
+  setTimeout(apply, 800);
+  setTimeout(apply, 2000);
+})();
 </script>
 <script>
 (function () {
