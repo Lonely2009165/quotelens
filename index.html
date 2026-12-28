@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="4444c4aa6e99"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="7302d0d551d3"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2096,6 +2096,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   }
 
   if (el('signInBtn')) el('signInBtn').onclick = function () {
+    ensureLocalPersistence();
     if (!signedIn()) return localSignIn();
     return Promise.resolve(firebaseSignIn && firebaseSignIn())
       .then(function () { return waitForCompany(3500); })
@@ -2107,6 +2108,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   };
 
   if (el('createAccountBtn')) el('createAccountBtn').onclick = function () {
+    ensureLocalPersistence();
     if (!signedIn()) return localCreate();
     return Promise.resolve(firebaseCreate && firebaseCreate())
       .then(function () { return waitForCompany(3500); })
@@ -2235,6 +2237,27 @@ if(currentLanguage==='ar') applyLanguage('ar');
       });
     }, 500);
   }
+
+  // Keep the session on this device: set LOCAL persistence on the one auth instance the app
+  // uses, as soon as that instance exists and again before every sign-in.
+  function ensureLocalPersistence() {
+    try {
+      if (window.firebase && firebase.apps && firebase.apps.length && firebase.auth) {
+        var auth = firebase.auth();
+        if (auth.setPersistence && !auth.__qlLocal) {
+          auth.__qlLocal = true;
+          auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
+        }
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  window.qlEnsurePersistence = ensureLocalPersistence;
+  (function persistenceWatch(attempt) {
+    if (ensureLocalPersistence()) return;
+    if (attempt < 40) setTimeout(function () { persistenceWatch(attempt + 1); }, 250);
+  })(0);
 
   function bootFirebase() {
     try {
@@ -3031,22 +3054,54 @@ if(currentLanguage==='ar') applyLanguage('ar');
   // workspace is never entered on its own, on any path.
   var restoring = false;
   var startedAt = Date.now();
+
+  // While a remembered session is restoring, the app opens on a plain waiting card, never on
+  // the sign-in form: a reload must not look like being asked to sign in again.
+  function showRestoring() {
+    var node = document.getElementById('qlRestoring');
+    if (!node) {
+      node = document.createElement('div');
+      node.id = 'qlRestoring';
+      node.setAttribute('style', 'position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 120% at 50% 0%,#f8fbff 0%,#eef3fb 60%,#eaf0fa 100%)');
+      var card = document.createElement('div');
+      card.id = 'qlRestoringCard';
+      card.setAttribute('style', 'background:#fff;border-radius:18px;padding:26px 32px;box-shadow:0 20px 50px #14243d26;text-align:center;font:600 15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#14243d');
+      node.appendChild(card);
+      document.body.appendChild(node);
+    }
+    var card = document.getElementById('qlRestoringCard');
+    if (card) card.textContent = t('restoring');
+    if (document.body.classList.contains('dark')) {
+      node.style.background = '#0b1424';
+      if (card) { card.style.background = '#16233a'; card.style.color = '#e8eefb'; }
+    }
+    node.style.display = 'flex';
+  }
+  function hideRestoring() {
+    var node = document.getElementById('qlRestoring');
+    if (node) node.style.display = 'none';
+  }
+
   function decideEntry() {
-    if (cloudUser()) { setEntryChoice('account'); setGuestTab(false); return hideScreen(); }
-    if (guestTab()) { markCarry(); return hideScreen(); }
+    if (cloudUser()) { setEntryChoice('account'); setGuestTab(false); hideRestoring(); return hideScreen(); }
+    if (guestTab()) { hideRestoring(); return hideScreen(); }
     setMode(false);
-    showScreen();
     paintText();
     if (entryChoice() === 'account') {
       restoring = true;
-      signinMsg(t('restoring'));
+      showRestoring();
+      hideScreen();
+      return;
     }
+    showScreen();
   }
   decideEntry();
-  [700, 1800, 3500, 6500, 10000].forEach(function (ms) {
+  [500, 1200, 2200, 3500, 5000, 7000, 9000, 12000].forEach(function (ms) {
     setTimeout(function () {
-      if (cloudUser()) { restoring = false; setEntryChoice('account'); setGuestTab(false); hideScreen(); }
-      else if (restoring && Date.now() - startedAt > 11000) { restoring = false; signinMsg(t('restoreFailed')); }
+      if (cloudUser()) { restoring = false; setEntryChoice('account'); setGuestTab(false); hideRestoring(); hideScreen(); }
+      else if (restoring && Date.now() - startedAt > 9000) {
+        restoring = false; hideRestoring(); showScreen(); paintText(); signinMsg(t('restoreFailed'));
+      }
     }, ms);
   });
   if (window.firebase && firebase.auth) {
