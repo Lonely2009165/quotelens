@@ -2481,6 +2481,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
         return;
       }
       saveProfileName(name);
+      setTimeout(function () { saveProfileName(name); }, 2500);
+      setTimeout(function () { saveProfileName(name); }, 6000);
       hideScreen();
     });
   }
