@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="487abad57752"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="cda0ded629a0"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2050,10 +2050,34 @@ if(currentLanguage==='ar') applyLanguage('ar');
     }).catch(function (e) { say(e.message); });
   }
 
+  // One email, one account. A local browser account must never be created for an email that
+  // already has a QuoteLens account on this device.
+  function cloudIdentityExists(email) {
+    var wanted = String(email || '').trim().toLowerCase();
+    if (!wanted) return false;
+    try {
+      var cached = JSON.parse(localStorage.getItem('ql_session_account') || 'null');
+      if (cached && String(cached.email || '').toLowerCase() === wanted) return true;
+    } catch (e) {}
+    try {
+      var last = JSON.parse(localStorage.getItem('ql_last_account') || 'null');
+      if (last && String(last.email || '').toLowerCase() === wanted) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function keepAccountNoLocalCopy() {
+    var node = el('workspaceStatus');
+    if (node) node.textContent = 'Signed in. Loading your company workspace\u2026';
+    var am = el('authMessage');
+    if (am) am.textContent = 'Signed in. Your workspace is loading; this account is kept, no second account was created.';
+  }
+
   function localCreate() {
     var email = el('authEmail').value.trim(), password = el('authPassword').value;
     var company = el('authCompanyName').value.trim();
     if (!company) return say('Enter the company name for this workspace.');
+    if (cloudIdentityExists(email)) return say('This email already has a QuoteLens account. Sign in with it instead of creating another one.');
     return QLAuth.signUp(email, password, company).then(function (result) {
       localStorage.setItem(dataKey('ql_company_name'), company);
       if (el('companyNameInput')) el('companyNameInput').value = company;
@@ -2102,6 +2126,10 @@ if(currentLanguage==='ar') applyLanguage('ar');
       .then(function () { return waitForCompany(3500); })
       .then(function (ok) {
         if (ok) return null;
+        try { if (window.firebase && firebase.auth().currentUser) { keepAccountNoLocalCopy(); return null; } } catch (e) {}
+        var am = el('authMessage');
+        var text = am ? (am.textContent || '') : '';
+        if (/credential|password|network|too many|no user record/i.test(text)) return null;
         firestoreUnusable(NO_DATABASE);
         return localSignIn();
       });
@@ -2114,6 +2142,12 @@ if(currentLanguage==='ar') applyLanguage('ar');
       .then(function () { return waitForCompany(3500); })
       .then(function (ok) {
         if (ok) return null;
+        try { if (window.firebase && firebase.auth().currentUser) { keepAccountNoLocalCopy(); return null; } } catch (e) {}
+        // A real auth error (email already in use, weak password, network) is not a missing
+        // database: never answer it by making a second, local account for the same email.
+        var am = el('authMessage');
+        var text = am ? (am.textContent || '') : '';
+        if (/already in use|already-in-use|EMAIL_EXISTS|credential|password|network|too many/i.test(text)) return null;
         firestoreUnusable(NO_DATABASE);
         return localCreate();
       });
@@ -2677,6 +2711,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
       createNote: 'Creating an account opens a company workspace for you. Save the recovery code it shows you.',
       restoring: 'Restoring your account…',
       restoreFailed: 'Your session could not be restored. Sign in again below.',
+      alreadyHave: 'That email already has an account. Sign in with it below.',
+      sessionEnded: 'Your session has ended. Sign in again below.',
       name: 'Name', confirm: 'Confirm password', show: 'Show', hide: 'Hide',
       errName: 'Enter your name.', errEmailEmpty: 'Enter your email address.',
       errEmail: 'That email address does not look right.', errPasswordEmpty: 'Choose a password.',
@@ -2703,6 +2739,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
       createNote: 'إنشاء حساب يفتح مساحة عمل لشركتك. احفظ رمز الاستعادة الذي سيظهر لك.',
       restoring: 'جارٍ استعادة حسابك…',
       restoreFailed: 'تعذّر استعادة الجلسة. سجّل الدخول من جديد بالأسفل.',
+      alreadyHave: 'هذا البريد له حساب بالفعل. سجّل الدخول به بالأسفل.',
+      sessionEnded: 'انتهت الجلسة. سجّل الدخول من جديد بالأسفل.',
       name: 'الاسم', confirm: 'تأكيد كلمة المرور', show: 'إظهار', hide: 'إخفاء',
       errName: 'اكتب اسمك.', errEmailEmpty: 'اكتب بريدك الإلكتروني.',
       errEmail: 'صيغة البريد الإلكتروني غير صحيحة.', errPasswordEmpty: 'اختر كلمة مرور.',
@@ -2869,12 +2907,42 @@ if(currentLanguage==='ar') applyLanguage('ar');
       statusBeforeReconnect = null;
     }
   }
+  // A cached session is provisional: the app opens on it, but it is checked against Firebase.
+  // If the SDK is up and no session comes back, the account is gone, so the local copy is
+  // cleared and the sign-in screen takes over.
+  function sdkReady() {
+    try { return !!(window.firebase && firebase.apps && firebase.apps.length && firebase.auth); } catch (e) { return false; }
+  }
+  function endCachedSession(message) {
+    try { localStorage.removeItem('ql_session_account'); } catch (e) {}
+    try { localStorage.removeItem('ql_entry'); } catch (e) {}
+    try { localStorage.removeItem('ql_last_account'); } catch (e) {}
+    if (reconnectTimer) { clearInterval(reconnectTimer); reconnectTimer = null; }
+    clearReconnect();
+    hideRestoring();
+    setMode(false);
+    showScreen();
+    paintText();
+    if (message) {
+      signinMsg(message);
+      setTimeout(function () { signinMsg(message); }, 400);
+      setTimeout(function () { signinMsg(message); }, 1200);
+      setTimeout(function () { signinMsg(message); }, 2600);
+    }
+  }
+  window.qlEndCachedSession = endCachedSession;
+
   function watchReconnect() {
     if (reconnectTimer) return;
+    var started = Date.now();
     reconnectTimer = setInterval(function () {
       if (cloudUser()) { clearReconnect(); return; }
       showReconnect();
-    }, 2000);
+      // The SDK has had its chance: no user means the cached account no longer exists.
+      if (sdkReady() && Date.now() - started > 6000) {
+        endCachedSession(t('sessionEnded'));
+      }
+    }, 1000);
     setTimeout(function () { if (!cloudUser()) showReconnect(); }, 4000);
   }
 
@@ -2996,10 +3064,22 @@ if(currentLanguage==='ar') applyLanguage('ar');
     handToSettings(email, password, name);
     signupMsg(t('working'));
     if (el('createAccountBtn')) el('createAccountBtn').click();
+    afterCreate(name);
+  }
+
+  function afterCreate(name) {
     waitForSession(9000).then(function (ok) {
       if (ok) { setEntryChoice('account'); setGuestTab(false); rememberSession(cloudUser()); clearReconnect(); }
       if (!ok) {
         var hint = (el('authMessage') && el('authMessage').textContent) || '';
+        if (/already in use|already-in-use|EMAIL_EXISTS|email address is already/i.test(hint)) {
+          // One email, one account: send them to sign in instead of making a second profile.
+          if (el('loginEmail')) el('loginEmail').value = email;
+          if (el('loginPassword')) el('loginPassword').value = '';
+          setMode(false);
+          signinMsg(t('alreadyHave'));
+          return;
+        }
         signupMsg(hint || t('failed'));
         return;
       }
@@ -3164,7 +3244,10 @@ if(currentLanguage==='ar') applyLanguage('ar');
   if (window.firebase && firebase.auth) {
     try {
       firebase.auth().onAuthStateChanged(function (user) {
-        if (user) { setEntryChoice('account'); setGuestTab(false); rememberSession(user); clearReconnect(); hideScreen(); }
+        if (user) { setEntryChoice('account'); setGuestTab(false); rememberSession(user); clearReconnect(); hideScreen(); return; }
+        if (cachedAccount() && sdkReady() && Date.now() - startedAt > 3000) {
+          endCachedSession(t('sessionEnded'));
+        }
       });
     } catch (e) {}
   }
@@ -3378,10 +3461,16 @@ if(currentLanguage==='ar') applyLanguage('ar');
     ensuring = true;
     var name = (data && data.displayName) || user.displayName || (user.email || '').split('@')[0] || 'My company';
     var ref = db.collection('companies').doc();
-    return ref.set({
-      name: name, ownerUid: user.uid, status: 'active',
-      createdAt: (window.firebase && firebase.firestore) ? firebase.firestore.FieldValue.serverTimestamp() : new Date()
-    }).then(function () {
+    // Re-read first: two tabs opening at once must not create two workspaces for one account.
+    return db.collection('users').doc(user.uid).get().then(function (fresh) {
+      var now = fresh.exists ? fresh.data() : {};
+      if (now.companyId) { ensuring = false; return false; }
+      return ref.set({
+        name: name, ownerUid: user.uid, status: 'active',
+        createdAt: (window.firebase && firebase.firestore) ? firebase.firestore.FieldValue.serverTimestamp() : new Date()
+      });
+    }).then(function (created) {
+      if (created === false) { return loadProfile(); }
       return db.collection('users').doc(user.uid).set({
         companyId: ref.id, role: (data && data.role) || 'owner',
         displayName: name, email: user.email
