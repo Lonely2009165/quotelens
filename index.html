@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="cda0ded629a0"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="6d0263967986"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -567,6 +567,13 @@ table{max-width:100%}
 <style>
 /* Sign-in screen. New component, so its rules live here; the design's own <style> block is
    untouched. Colours come from the app palette: --blue #3567e8, --navy #14243d, --mint #e8f7f1. */
+/* The marketing landing page must never paint on the way to the app: a refresh goes
+   straight to the page the user was on. */
+#welcomeScreen{display:none!important}
+/* While the device holds a signed-in account the sign-in screen can never be painted,
+   whoever asks for it: that is what caused the flash on refresh. */
+body.ql-has-account #loginScreen{display:none!important}
+#loginScreen{display:none}
 .ql-auth{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
   padding:28px 18px;background:radial-gradient(120% 120% at 50% 0%,#f8fbff 0%,var(--bg) 55%,#eaf0fa 100%);
   --slide:1;overflow:auto}
@@ -2432,6 +2439,38 @@ if(currentLanguage==='ar') applyLanguage('ar');
     }, true);
   })();
 
+  // ---- remember the page the user is on -------------------------------------------
+  // The page is stored as it changes and restored immediately on load, so a refresh lands
+  // where the user was instead of flashing the dashboard first.
+  (function () {
+    var pageKey = 'ql_last_page';
+    var previous = window.showPage;
+    if (typeof previous === 'function') {
+      window.showPage = function (id) {
+        previous.apply(this, arguments);
+        try {
+          if (id && document.getElementById(id) && document.getElementById(id).classList.contains('page')) {
+            localStorage.setItem('ql_last_page', id);
+          }
+        } catch (e) {}
+      };
+    }
+    var saved = null;
+    try { saved = localStorage.getItem(pageKey); } catch (e) {}
+    if (!saved) return;
+    var target = document.getElementById(saved);
+    if (!target || !target.classList.contains('page')) return;
+    try { if (typeof showPage === 'function') showPage(saved); } catch (e) {}
+    document.addEventListener('DOMContentLoaded', function () {
+      try { if (typeof showPage === 'function') showPage(saved); } catch (e) {}
+    });
+    setTimeout(function () {
+      var login = document.getElementById('loginScreen');
+      if (login && getComputedStyle(login).display !== 'none') return;
+      try { if (typeof showPage === 'function') showPage(saved); } catch (e) {}
+    }, 600);
+  })();
+
   // ---- one answer to "is this an account?" ----------------------------------------
   // Every guest-only and account-only branch in the app asks this, so no card can drift.
   window.qlIsAccount = function () {
@@ -2522,6 +2561,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
       });
       createBtn.style.display = on ? '' : 'none';
       joinBtn.style.display = on ? '' : 'none';
+      var cp = document.getElementById('inviteCopyBtn');
+      if (cp) cp.style.display = on ? '' : 'none';
     }
 
     // The app's own handlers call Cloud Functions that are not deployed; take them over.
@@ -2558,9 +2599,47 @@ if(currentLanguage==='ar') applyLanguage('ar');
       say('');
     }
 
+    // Copy button for the invitation code, in the language the app is showing.
+    function isArabic() { return document.body.classList.contains('rtl'); }
+    function copyLabel() { return isArabic() ? '\u0646\u0633\u062e \u0627\u0644\u0643\u0648\u062f' : 'Copy code'; }
+    function copiedText() { return isArabic() ? '\u062a\u0645 \u0646\u0633\u062e \u0627\u0644\u0643\u0648\u062f.' : 'Code copied.'; }
+    var copyBtn = document.getElementById('inviteCopyBtn');
+    if (!copyBtn && codeInput) {
+      copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.id = 'inviteCopyBtn';
+      copyBtn.className = 'btn soft';
+      copyBtn.style.marginTop = '8px';
+      copyBtn.textContent = copyLabel();
+      var holder = codeInput.closest ? codeInput.closest('.field') : null;
+      if (holder) holder.appendChild(copyBtn);
+      else if (codeInput.parentNode) codeInput.parentNode.insertBefore(copyBtn, codeInput.nextSibling);
+      copyBtn.addEventListener('click', function () {
+        var value = (codeInput.value || '').trim();
+        if (!value) return say(isArabic() ? '\u0627\u0639\u0645\u0644 \u0643\u0648\u062f \u0623\u0648\u0644\u0627\u064b.' : 'Generate a code first.');
+        var done = function () {
+          var before = msg ? msg.textContent : '';
+          say(copiedText(), true);
+          setTimeout(function () { if (msg && msg.textContent === copiedText()) say(before); }, 2200);
+        };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value).then(done).catch(function () {
+              try { codeInput.select(); document.execCommand('copy'); done(); } catch (e) {}
+            });
+          } else { codeInput.select(); document.execCommand('copy'); done(); }
+        } catch (e) {}
+      });
+    }
+    function relabelCopy() { if (copyBtn) copyBtn.textContent = copyLabel(); }
+    var langBtn = el('languageToggle');
+    if (langBtn) langBtn.addEventListener('click', function () { setTimeout(relabelCopy, 80); });
+
     createBtn.addEventListener('click', function () {
       var u = user(), d = store();
-      if (!u) return say('Sign in first, then generate an invitation code.');
+      if (!u) return say(window.qlIsAccount && window.qlIsAccount()
+        ? 'Still connecting to your account. Try again in a moment.'
+        : 'Sign in first, then generate an invitation code.');
       if (!d) return say('The workspace is still starting up. Try again in a moment.');
       var email = (emailInput && emailInput.value || '').trim();
       var made = null;
@@ -2584,7 +2663,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
 
     joinBtn.addEventListener('click', function () {
       var u = user(), d = store();
-      if (!u) return say('Sign in with your own account first, then join the company.');
+      if (!u) return say(window.qlIsAccount && window.qlIsAccount()
+        ? 'Still connecting to your account. Try again in a moment.'
+        : 'Sign in with your own account first, then join the company.');
       if (!d) return say('The workspace is still starting up. Try again in a moment.');
       var entered = (codeInput && codeInput.value || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
       if (!entered) return say('Paste the invitation code you were given.');
@@ -2779,7 +2860,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     try { if (typeof setSidebarCollapsed === 'function') setSidebarCollapsed(true); } catch (e) {}
   }
   function hideScreen() { screen.style.display = 'none'; collapseDrawerOnPhone(); }
-  function showScreen() { screen.style.display = ''; hideWelcome(); }
+  function showScreen() { screen.style.display = 'flex'; hideWelcome(); }
 
   function entryChoice() {
     try { return localStorage.getItem('ql_entry') || ''; } catch (e) { return ''; }
@@ -2892,6 +2973,16 @@ if(currentLanguage==='ar') applyLanguage('ar');
   window.qlRememberSession = rememberSession;
   window.qlCachedAccount = cachedAccount;
 
+  // Keep trying to record the session until Firebase hands us the user, so the cached
+  // identity always exists after a sign-in, however late the SDK is.
+  function rememberWhenReady(tries) {
+    var left = (tries === undefined) ? 30 : tries;
+    if (cloudUser()) { rememberSession(cloudUser()); return; }
+    if (left <= 0) return;
+    setTimeout(function () { rememberWhenReady(left - 1); }, 500);
+  }
+  window.qlRememberWhenReady = rememberWhenReady;
+
   var reconnectTimer = null;
   var statusBeforeReconnect = null;
   function showReconnect() {
@@ -2914,6 +3005,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     try { return !!(window.firebase && firebase.apps && firebase.apps.length && firebase.auth); } catch (e) { return false; }
   }
   function endCachedSession(message) {
+    try { document.body.classList.remove('ql-has-account'); } catch (e) {}
     try { localStorage.removeItem('ql_session_account'); } catch (e) {}
     try { localStorage.removeItem('ql_entry'); } catch (e) {}
     try { localStorage.removeItem('ql_last_account'); } catch (e) {}
@@ -2992,7 +3084,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     signinMsg(t('working'));
     if (el('signInBtn')) el('signInBtn').click();
     waitForSession(9000).then(function (ok) {
-      if (ok) { setEntryChoice('account'); setGuestTab(false); rememberSession(cloudUser()); clearReconnect(); hideScreen(); return; }
+      if (ok) { setEntryChoice('account'); setGuestTab(false); rememberSession(cloudUser()); rememberWhenReady(); clearReconnect(); hideScreen(); return; }
       var hint = (el('authMessage') && el('authMessage').textContent) || '';
       signinMsg(hint || t('failed'));
     });
@@ -3069,7 +3161,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
 
   function afterCreate(name) {
     waitForSession(9000).then(function (ok) {
-      if (ok) { setEntryChoice('account'); setGuestTab(false); rememberSession(cloudUser()); clearReconnect(); }
+      if (ok) { setEntryChoice('account'); setGuestTab(false); rememberSession(cloudUser()); rememberWhenReady(); clearReconnect(); }
       if (!ok) {
         var hint = (el('authMessage') && el('authMessage').textContent) || '';
         if (/already in use|already-in-use|EMAIL_EXISTS|email address is already/i.test(hint)) {
@@ -3141,6 +3233,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   // Signing out clears both kinds of session (a Firebase account and the local browser
   // session) and always lands on the login screen, never on a page that still looks signed in.
   function signOutEverywhere() {
+    try { document.body.classList.remove('ql-has-account'); } catch (e) {}
     setEntryChoice('');
     setGuestTab(false);
     try { localStorage.removeItem('ql_session_account'); } catch (e) {}
@@ -3214,6 +3307,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     if (guestTab()) { hideRestoring(); return hideScreen(); }
     var cached = cachedAccount();
     if (cached) {
+      document.body.classList.add('ql-has-account');
       setEntryChoice('account');
       hideRestoring();
       hideScreen();
@@ -3234,6 +3328,10 @@ if(currentLanguage==='ar') applyLanguage('ar');
   [500, 1200, 2200, 3500, 5000, 7000, 9000, 12000].forEach(function (ms) {
     setTimeout(function () {
       if (cloudUser()) { restoring = false; setEntryChoice('account'); setGuestTab(false); hideRestoring(); hideScreen(); }
+      else if (cachedAccount() && !guestTab()) {
+        document.body.classList.add('ql-has-account');
+        hideRestoring(); hideScreen(); watchReconnect();
+      }
       else if (restoring && Date.now() - startedAt > 9000) {
         restoring = false; hideRestoring();
         if (cachedAccount()) { hideScreen(); watchReconnect(); return; }
@@ -3366,7 +3464,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
       if (!loadingTimer) {
         loadingTimer = setTimeout(function () {
           loadingTimer = null;
-          if (!firebaseUser() && !lastEmail() && !guestTab) {
+          if (!firebaseUser() && !lastEmail() && !guestTab
+              && !(window.qlCachedAccount && window.qlCachedAccount())) {
             if (window.qlShowLogin) window.qlShowLogin();
           }
         }, 1200);
