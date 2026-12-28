@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="de14c3cbd5fd"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="6f89d060c677"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2739,6 +2739,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
   });
 
   function guest() {
+    if (cloudUser()) return;                 // a real account is already signed in
+    if (entryChoice() === 'account') return; // never overwrite a remembered account
     setEntryChoice('guest');
     markCarry();
     hideScreen();
@@ -2785,15 +2787,22 @@ if(currentLanguage==='ar') applyLanguage('ar');
   // Boot: the workspace only opens for a real account, or after the guest choice was made
   // on purpose. A browser session the app creates on its own is not a sign-in.
   hideWelcome();
+  // Order: a live account always wins, then a remembered account entry, then a remembered
+  // guest choice, and only then the login screen. A guest flag can never demote an account.
   function decideEntry() {
-    if (cloudUser()) return hideScreen();
+    if (cloudUser()) { setEntryChoice('account'); return hideScreen(); }
+    if (entryChoice() === 'account') return hideScreen();
     if (entryChoice() === 'guest') { markCarry(); return hideScreen(); }
-    if (entryChoice() === 'account' && signedInNow()) return hideScreen();
     setMode(false);
     showScreen();
     paintText();
   }
   decideEntry();
+  [700, 1800, 3500, 6500].forEach(function (ms) {
+    setTimeout(function () {
+      if (cloudUser()) { setEntryChoice('account'); hideScreen(); }
+    }, ms);
+  });
   if (window.firebase && firebase.auth) {
     try { firebase.auth().onAuthStateChanged(function (user) { if (user) { setEntryChoice('account'); hideScreen(); } }); } catch (e) {}
   }
