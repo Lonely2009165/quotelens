@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="75318a09678b"><meta name="ql-built" content="2026-12-28T13:28:31Z"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>
+<head><meta name="ql-build" content="25820fd7e37c"><meta name="ql-built" content="2026-12-28T13:54:27Z"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>
 /* One fixed link. The HTML is served with a short max-age by the host, so a browser can hold an
  * older copy; this check asks for the current file without the cache and, when the build id has
  * moved on, reloads through a one-time cache-busting query that is stripped from the address bar
@@ -2642,6 +2642,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
             false, 'أنشئ رمزًا وشاركه مع زميلك. يعمل كل رمز مرة واحدة وينتهي خلال 7 أيام.');
         }
         loadMembers(false);
+        checkNameRights();
         return;
       }
       if (!guestLine) {
@@ -2882,6 +2883,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
         + '.ql-member-main b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
         + '.ql-member-main .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
         + '.ql-member .pill{white-space:nowrap;flex:0 0 auto}'
+        + '.ql-role-select{width:auto;min-width:96px;max-width:120px;padding:6px 8px;font-size:12px;flex:0 0 auto}'
         + 'body.dark .ql-member{border-color:#26354f}';
       document.head.appendChild(style);
     }
@@ -2902,8 +2904,13 @@ if(currentLanguage==='ar') applyLanguage('ar');
       return membersBox;
     }
 
-    function memberRow(member) {
-      var owner = member.role === 'owner';
+    function roleLabel(role) {
+      if (role === 'owner') return isArabic() ? 'المالك' : 'Owner';
+      if (role === 'admin') return isArabic() ? 'أدمن' : 'Admin';
+      return isArabic() ? 'مستخدم' : 'User';
+    }
+
+    function memberRow(member, myUid, iAmOwner) {
       var row = document.createElement('div');
       row.className = 'ql-member';
       var main = document.createElement('div');
@@ -2915,12 +2922,90 @@ if(currentLanguage==='ar') applyLanguage('ar');
       email.textContent = member.email || '';
       main.appendChild(name);
       main.appendChild(email);
-      var tag = document.createElement('span');
-      tag.className = 'pill ' + (owner ? 'blue' : '');
-      tag.textContent = owner ? (isArabic() ? 'المالك' : 'Owner') : (isArabic() ? 'عضو' : 'Member');
       row.appendChild(main);
+
+      var canEditRole = iAmOwner && member.role !== 'owner' && member.id !== myUid;
+      if (canEditRole) {
+        var picker = document.createElement('select');
+        picker.className = 'control ql-role-select';
+        picker.id = 'qlRoleSelect';
+        picker.setAttribute('data-uid', member.id);
+        picker.setAttribute('aria-label', isArabic() ? 'صلاحية العضو' : 'Member role');
+        [['admin', isArabic() ? 'أدمن' : 'Admin'], ['user', isArabic() ? 'مستخدم' : 'User']].forEach(function (pair) {
+          var option = document.createElement('option');
+          option.value = pair[0];
+          option.textContent = pair[1];
+          if (pair[0] === member.role) option.selected = true;
+          picker.appendChild(option);
+        });
+        picker.addEventListener('change', function () {
+          var next = picker.value;
+          var d = store();
+          picker.disabled = true;
+          d.collection('users').doc(member.id).update({ role: next }).then(function () {
+            var box = el('teamMessage');
+            if (box) {
+              box.textContent = isArabic()
+                ? 'تم تحديث صلاحية ' + (member.email || '') + ' إلى ' + roleLabel(next) + '.'
+                : 'Role updated: ' + (member.email || '') + ' is now ' + roleLabel(next) + '.';
+              box.className = 'small invite-ok';
+            }
+            loadMembers(true);
+          }).catch(function () {
+            picker.value = member.role;
+            picker.disabled = false;
+            var box = el('teamMessage');
+            if (box) {
+              box.textContent = isArabic()
+                ? 'تعذّر تغيير الصلاحية. مالك الشركة فقط يمكنه ذلك.'
+                : 'Could not change that role. Only the company owner can.';
+              box.className = 'small';
+            }
+          });
+        });
+        row.appendChild(picker);
+        return row;
+      }
+
+      var tag = document.createElement('span');
+      tag.className = 'pill ' + (member.role === 'owner' ? 'blue' : (member.role === 'admin' ? 'good' : ''));
+      tag.textContent = roleLabel(member.role);
       row.appendChild(tag);
       return row;
+    }
+
+    function applyPowers(role) {
+      var isUser = role === 'user' || role === 'member';
+      [createBtn, joinBtn].forEach(function (button) {
+        if (!button) return;
+        button.disabled = isUser;
+        button.style.opacity = isUser ? '.55' : '';
+        button.style.cursor = isUser ? 'not-allowed' : '';
+      });
+      [emailInput, codeInput].forEach(function (input) {
+        if (!input) return;
+        input.readOnly = isUser;
+        input.style.background = isUser ? 'var(--surface-soft)' : '';
+      });
+      var note = el('qlRoleNote');
+      if (!note) {
+        var host = msg && msg.parentNode ? msg.parentNode : null;
+        if (!host) return;
+        note = document.createElement('p');
+        note.id = 'qlRoleNote';
+        note.className = 'small muted';
+        note.style.display = 'none';
+        host.insertBefore(note, msg);
+      }
+      if (isUser) {
+        if (msg && /Generate a code|أنشئ رمزًا/i.test(msg.textContent || '')) msg.textContent = '';
+        note.style.display = '';
+        note.textContent = isArabic()
+          ? 'صلاحيتك مستخدم: تقدر تشتغل على عروض الأسعار، لكن دعوة الزملاء وتعديل بيانات الشركة للمالك والأدمن.'
+          : 'You are a User: you can work with quotations, but inviting teammates and changing company settings belong to the Owner and Admins.';
+      } else {
+        note.style.display = 'none';
+      }
     }
 
     function renderMembers(list) {
@@ -2928,14 +3013,24 @@ if(currentLanguage==='ar') applyLanguage('ar');
       if (!box) return;
       lastMembers = list;
       if (!list || !list.length) { box.style.display = 'none'; return; }
+      var me = user();
+      var myUid = me ? me.uid : '';
+      var mine = list.filter(function (item) { return item.id === myUid; })[0];
+      var myRole = mine ? mine.role : '';
+      applyPowers(myRole);
       var owners = list.filter(function (item) { return item.role === 'owner'; });
-      var sorted = owners.concat(list.filter(function (item) { return item.role !== 'owner'; }));
+      var rest = list.filter(function (item) { return item.role !== 'owner'; });
+      rest.sort(function (a, b) {
+        if (a.role !== b.role) return a.role === 'admin' ? -1 : 1;
+        return String(a.name || a.email).localeCompare(String(b.name || b.email));
+      });
+      var sorted = owners.concat(rest);
       box.style.display = '';
       box.querySelector('.ql-members-head b').textContent = isArabic() ? 'أعضاء الفريق' : 'Team members';
       el('qlTeamCount').textContent = String(sorted.length);
       var listNode = el('qlTeamList');
       listNode.innerHTML = '';
-      sorted.forEach(function (item) { listNode.appendChild(memberRow(item)); });
+      sorted.forEach(function (item) { listNode.appendChild(memberRow(item, myUid, myRole === 'owner')); });
     }
 
     function loadMembers(force) {
@@ -2955,7 +3050,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
               id: item.id,
               name: row.displayName || row.name || '',
               email: row.email || '',
-              role: row.role === 'owner' ? 'owner' : 'member',
+              role: row.role === 'owner' ? 'owner' : (row.role === 'admin' ? 'admin' : 'user'),
             });
           });
           list.sort(function (a, b) {
@@ -2973,6 +3068,103 @@ if(currentLanguage==='ar') applyLanguage('ar');
         setTimeout(function () { if (lastMembers) renderMembers(lastMembers); }, 120);
       });
     }
+
+    // ---- only the company owner may rename the workspace ---------------------------
+    var nameNote = null;
+    var namesLocked = false;
+
+    function nameFields() {
+      return { company: el('companyNameInput'), manager: el('managerInput'), save: el('saveSettings') };
+    }
+
+    function nameNoteNode() {
+      if (nameNote && document.body.contains(nameNote)) return nameNote;
+      var fields = nameFields();
+      var host = fields.company && fields.company.closest('.field');
+      if (!host || !host.parentNode) return null;
+      nameNote = document.createElement('p');
+      nameNote.id = 'qlNameLock';
+      nameNote.className = 'small muted';
+      nameNote.style.display = 'none';
+      nameNote.style.marginTop = '10px';
+      host.parentNode.insertBefore(nameNote, host.nextSibling);
+      return nameNote;
+    }
+
+    function lockNames() {
+      var fields = nameFields();
+      if (!fields.company || !fields.manager) return;
+      namesLocked = true;
+      [fields.company, fields.manager].forEach(function (input) {
+        input.readOnly = true;
+        input.setAttribute('aria-readonly', 'true');
+        input.style.background = 'var(--surface-soft)';
+      });
+      if (fields.save) {
+        fields.save.disabled = true;
+        fields.save.style.opacity = '.55';
+        fields.save.style.cursor = 'not-allowed';
+      }
+      var note = nameNoteNode();
+      if (note) {
+        note.style.display = '';
+        note.textContent = isArabic()
+          ? 'اسم الشركة واسم مساحة العمل يعدّلهما مالك الشركة فقط.'
+          : 'Only the company owner can change the company name and the workspace manager name.';
+      }
+    }
+
+    function unlockNames() {
+      var fields = nameFields();
+      if (!fields.company || !fields.manager) return;
+      namesLocked = false;
+      [fields.company, fields.manager].forEach(function (input) {
+        input.readOnly = false;
+        input.removeAttribute('aria-readonly');
+        input.style.background = '';
+      });
+      if (fields.save) {
+        fields.save.disabled = false;
+        fields.save.style.opacity = '';
+        fields.save.style.cursor = '';
+      }
+      var note = nameNoteNode();
+      if (note) note.style.display = 'none';
+    }
+
+    function checkNameRights() {
+      var u = user(), d = store();
+      if (!u || !d) { unlockNames(); return; }
+      d.collection('users').doc(u.uid).get().then(function (doc) {
+        var data = doc.exists ? doc.data() : {};
+        if (!data.companyId || data.role === 'owner') { unlockNames(); return; }
+        lockNames();
+      }).catch(function () {});
+    }
+
+    var saveFields = nameFields();
+    if (saveFields.save) {
+      var originalSaveSettings = saveFields.save.onclick;
+      saveFields.save.onclick = function (event) {
+        if (namesLocked) {
+          var box = el('settingsMsg');
+          if (box) box.textContent = isArabic()
+            ? 'اسم الشركة واسم مساحة العمل يعدّلهما مالك الشركة فقط.'
+            : 'Only the company owner can change the company name and the workspace manager name.';
+          return;
+        }
+        var result = typeof originalSaveSettings === 'function' ? originalSaveSettings.call(this, event) : undefined;
+        var u = user(), d = store();
+        if (u && d && typeof companyId !== 'undefined' && companyId) {
+          d.collection('companies').doc(companyId).update({
+            name: (saveFields.company.value || '').trim(),
+            managerName: (saveFields.manager.value || '').trim(),
+          }).catch(function () {});
+        }
+        return result;
+      };
+    }
+    setTimeout(checkNameRights, 1500);
 
     // Remove the leftover engineering wording from the settings screen.
     function tidy() {
@@ -3005,7 +3197,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     if (typeof originalShow === 'function') {
       window.showPage = function (id) {
         originalShow.apply(this, arguments);
-        if (id === 'settings') { tidy(); setTimeout(paintTeamState, 60); }
+        if (id === 'settings') { tidy(); setTimeout(paintTeamState, 60); setTimeout(checkNameRights, 120); }
         if (id === 'team') { setTimeout(function () { paintTeamState(); loadMembers(true); }, 80); }
       };
     }
