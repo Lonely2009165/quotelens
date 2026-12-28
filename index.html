@@ -2034,14 +2034,21 @@ if(currentLanguage==='ar') applyLanguage('ar');
       if (!/\.(csv|xlsx|xls)$/i.test(String(file.name || ''))) {
         return say('Drop a CSV or Excel file (.csv, .xlsx or .xls).');
       }
+      var alreadyFired = false;
+      var probe = function () { alreadyFired = true; };
       try {
         var transfer = new DataTransfer();
         transfer.items.add(file);
+        input.addEventListener('change', probe);
         input.files = transfer.files;
       } catch (err) {
+        input.removeEventListener('change', probe);
         return say('This browser will not take a dropped file. Use browse files instead.');
       }
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+      setTimeout(function () {
+        input.removeEventListener('change', probe);
+        if (!alreadyFired) input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, 60);
       say('Reading ' + file.name + '\u2026');
     });
     window.addEventListener('dragover', function (e) { if (!label.contains(e.target)) e.preventDefault(); });
