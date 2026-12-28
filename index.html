@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="461accf7455a"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="765248bf440e"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -903,6 +903,11 @@ body.dark .profile-avatar{background:#25385f;color:#cbd9ff}
 body.dark .profile-msg.ok{color:#9fe0c4}
 body.dark .profile-msg.err{color:#f2a3b1}
 .profile-file{display:none}
+/* A real picture replaces the letter everywhere the avatar appears: the letter stays in the
+   element (the app writes it there) but is made invisible, so a later re-render cannot
+   cover the photo up. */
+.ql-photo{color:transparent!important;background-size:cover!important;background-position:center!important;
+  background-repeat:no-repeat!important;text-shadow:none!important}
 .profile-edit{display:none}
 .profile-edit.show{display:block}
 @media (max-width:720px){
@@ -2826,9 +2831,11 @@ if(currentLanguage==='ar') applyLanguage('ar');
     if (!node) return;
     if (photo) {
       node.style.backgroundImage = 'url("' + photo + '")';
+      node.classList.add('ql-photo');
       node.textContent = '';
     } else {
       node.style.backgroundImage = '';
+      node.classList.remove('ql-photo');
       node.textContent = (name || 'Q').trim().charAt(0).toUpperCase() || 'Q';
     }
   }
@@ -3062,6 +3069,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
 
   setTimeout(loadProfile, 2500);
   setTimeout(loadProfile, 6000);
+  setTimeout(function () { paintHeader(cache.name, cache.photo); }, 8000);
+  setTimeout(function () { paintHeader(cache.name, cache.photo); }, 12000);
 
   function deleteMsg(text, kind) {
     var node = el('deleteMsg');
