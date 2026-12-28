@@ -795,7 +795,7 @@ body.dark .ql-auth-brand small{color:var(--muted)}
 <div class="sidebar-note"><b>Buy with confidence.</b><br>Normalize offers, compare real unit costs, and make evidence-based purchasing decisions.</div>
 </aside>
 <main class="main">
-<header class="topbar"><div><div class="crumb">QUOTELENS / WORKSPACE</div><h1 id="pageTitle">Dashboard</h1></div><div class="top-actions"><button class="lang-toggle" id="languageToggle" title="Change language">العربية</button><button class="icon-btn" id="themeToggle" title="Switch theme" aria-label="Switch theme">☾</button><div class="account-wrap"><button class="icon-btn" id="notificationToggle" title="Notifications">♧<i class="dot"></i></button><div class="notification-panel" id="notificationPanel"><b>Notifications</b><p id="notificationText">You're all caught up. Add quotations to receive workspace updates.</p><button class="menu-item" onclick="showPage('upload');togglePanel('notificationPanel',false)">＋ Add a quotation</button></div></div><div class="account-wrap"><button class="icon-btn" id="accountToggle" title="Account">♙</button><div class="account-menu" id="accountMenu"><div style="padding:5px 9px 10px"><b id="menuUserName">Procurement Manager</b><div class="small muted" id="accountState">Local workspace</div></div><button class="menu-item" onclick="showPage('settings');togglePanel('accountMenu',false)">⚙ Account settings</button><button class="menu-item" onclick="lockWorkspace()">♙ Lock workspace</button><button class="menu-item" id="menuSignOut">↪ Sign out</button></div></div><div class="user"><div class="usertext" style="text-align:right"><b id="userName">Procurement Manager</b><div class="small muted">Workspace administrator</div></div><div class="avatar">Q</div></div></div></header>
+<header class="topbar"><div><div class="crumb">QUOTELENS / WORKSPACE</div><h1 id="pageTitle">Dashboard</h1></div><div class="top-actions"><button class="lang-toggle" id="languageToggle" title="Change language">العربية</button><button class="icon-btn" id="themeToggle" title="Switch theme" aria-label="Switch theme">☾</button><div class="account-wrap"><button class="icon-btn" id="notificationToggle" title="Notifications">♧<i class="dot"></i></button><div class="notification-panel" id="notificationPanel"><b>Notifications</b><p id="notificationText">You're all caught up. Add quotations to receive workspace updates.</p><button class="menu-item" onclick="showPage('upload');togglePanel('notificationPanel',false)">＋ Add a quotation</button></div></div><div class="account-wrap"><button class="icon-btn" id="accountToggle" title="Account">♙</button><div class="account-menu" id="accountMenu"><div style="padding:5px 9px 10px"><b id="menuUserName">Procurement Manager</b><div class="small muted" id="accountState">Local workspace</div></div><button class="menu-item" onclick="showPage('profile');togglePanel('accountMenu',false)">♙ Profile</button><button class="menu-item" onclick="showPage('settings');togglePanel('accountMenu',false)">⚙ Account settings</button><button class="menu-item" onclick="lockWorkspace()">♙ Lock workspace</button><button class="menu-item" id="menuSignOut">↪ Sign out</button></div></div><div class="user"><div class="usertext" style="text-align:right"><b id="userName">Procurement Manager</b><div class="small muted">Workspace administrator</div></div><div class="avatar">Q</div></div></div></header>
 
 <section class="page active" id="dashboard">
 <div class="hero"><div><div class="pill" style="background:#ffffff25;color:white;margin-bottom:12px">SMART PROCUREMENT WORKSPACE</div><h2>See the real cost. Choose with confidence.</h2><p>QuoteLens turns supplier quotations into comparable unit costs, clear savings opportunities and purchasing evidence — all in one workspace.</p><div class="hero-actions"><button class="btn light" onclick="showPage('upload')">＋ Add supplier quotation</button><button class="btn hero-outline" id="loadDemoData">Explore with sample data</button></div></div><div class="hero-visual"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-mini-card"><span>BEST UNIT COST</span><strong>EGP 12.00</strong><small>↓ 18% vs. highest offer</small></div><div class="hero-float">✦ Price intelligence</div></div></div>
@@ -865,6 +865,86 @@ body.dark .ql-auth-brand small{color:var(--muted)}
 </section>
 
 <section class="page" id="reports"><div class="page-intro"><div><span class="step-label">PURCHASING EVIDENCE</span><h2>Turn comparisons into clear reports.</h2><p>Export the offers and calculations currently saved in your workspace.</p></div><div class="intro-icon">▤</div></div><div class="grid two"><div class="card"><h3>Reports & export</h3><p class="small">Export your current quotation data for review and sharing.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn" id="exportCsv">↓ Export CSV</button><button class="btn soft" id="exportExcel">↓ Export Excel</button><button class="btn ghost" id="exportRanking">↓ Export ranking CSV</button><button class="btn ghost" onclick="window.print()">Print report</button></div><div id="reportSummary" style="margin-top:22px;line-height:2"></div></div><div class="card photo-card"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgNDIwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2U5ZjFmZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Q5ZjdmMSIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJibHVlIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iIzMxNWZlOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzUyYjljNyIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI5MDAiIGhlaWdodD0iNDIwIiByeD0iMjgiIGZpbGw9InVybCgjYmcpIi8+PHJlY3QgeD0iMTMwIiB5PSI1NSIgd2lkdGg9IjY0MCIgaGVpZ2h0PSIzMTAiIHJ4PSIyMiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjYzdkN2YwIiBzdHJva2Utd2lkdGg9IjciLz48cmVjdCB4PSIxODAiIHk9Ijk1IiB3aWR0aD0iNTQwIiBoZWlnaHQ9IjU1IiByeD0iMTIiIGZpbGw9IiNlYWYxZmYiLz48cGF0aCBkPSJNMjA1IDEyMmgxOTAiIHN0cm9rZT0iIzc5OTdjYSIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTE5MCAxOTBoNTIwTTE5MCAyNDVoNTIwTTE5MCAzMDBoNTIwIiBzdHJva2U9IiNkYmU1ZjMiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0yMTUgMTkwaDExNW0tMTE1IDU1aDE2NW0tMTY1IDU1aDEzMCIgc3Ryb2tlPSIjOGZhOGNmIiBzdHJva2Utd2lkdGg9IjEyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cmVjdCB4PSI1NzAiIHk9IjE3MCIgd2lkdGg9IjExMCIgaGVpZ2h0PSIzNCIgcng9IjE3IiBmaWxsPSIjZGZmNmViIi8+PHJlY3QgeD0iNTcwIiB5PSIyMjUiIHdpZHRoPSIxMTAiIGhlaWdodD0iMzQiIHJ4PSIxNyIgZmlsbD0iI2U3ZWZmZiIvPjxyZWN0IHg9IjU3MCIgeT0iMjgwIiB3aWR0aD0iMTEwIiBoZWlnaHQ9IjM0IiByeD0iMTciIGZpbGw9IiNmZmYwZDgiLz48L3N2Zz4=" alt="Purchasing report preview" loading="eager" decoding="async" style="height:210px"><div class="inside"><h3>A report that explains the decision</h3><p class="small">Share the original supplier offers alongside normalized unit costs. Exports include the quotations currently saved in this workspace, so the purchasing decision can be reviewed later.</p></div></div></div></section>
+
+<style>
+/* Profile page. Reuses the app's cards, fields and buttons; only the avatar block and the
+   preview are new. Dark mode follows the same palette variables. */
+.profile-hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.profile-avatar{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  background:#e5edff;color:#2856c9;font-weight:850;font-size:30px;overflow:hidden;border:1px solid var(--line);
+  background-size:cover;background-position:center}
+body.dark .profile-avatar{background:#25385f;color:#cbd9ff}
+.profile-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-meta b{display:block;font-size:19px;letter-spacing:-.3px}
+.profile-meta span{color:var(--muted);font-size:13px}
+.profile-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.profile-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.profile-grid .field{margin:0}
+.profile-preview{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.profile-preview .profile-avatar{width:64px;height:64px;font-size:22px}
+.profile-hint{color:var(--muted);font-size:12px;margin-top:6px}
+.profile-msg{min-height:18px;font-size:12.5px;margin-top:10px}
+.profile-msg.ok{color:#1f6b4f}
+.profile-msg.err{color:#d1435b}
+body.dark .profile-msg.ok{color:#9fe0c4}
+body.dark .profile-msg.err{color:#f2a3b1}
+.profile-file{display:none}
+.profile-edit{display:none}
+.profile-edit.show{display:block}
+@media (max-width:720px){
+  .profile-grid{grid-template-columns:minmax(0,1fr)}
+  .profile-avatar{width:72px;height:72px;font-size:26px}
+}
+</style>
+<section class="page" id="profile">
+  <div class="card">
+    <div class="row" style="align-items:flex-start">
+      <div>
+        <h3>Your profile</h3>
+        <p class="small">The name and picture that appear in the workspace header and account menu.</p>
+      </div>
+      <span class="pill blue" id="profileModeBadge">ACCOUNT</span>
+    </div>
+    <div class="profile-hero" style="margin-top:16px">
+      <div class="profile-avatar" id="profileAvatar">Q</div>
+      <div class="profile-meta">
+        <b id="profileName">Not signed in</b>
+        <span id="profileEmail">Sign in to keep a profile</span>
+      </div>
+      <div class="profile-actions">
+        <button class="btn" id="profileEditBtn" type="button">Edit profile</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card profile-edit" id="profileEditCard" style="margin-top:16px">
+    <div class="row"><div><h3>Edit profile</h3><p class="small">Change your display name and picture.</p></div></div>
+    <div class="profile-grid">
+      <div class="field">
+        <label for="profileNameInput">Display name</label>
+        <input class="control" id="profileNameInput" type="text" maxlength="60" placeholder="Your name">
+        <div class="profile-hint">Between 2 and 60 characters.</div>
+      </div>
+      <div class="field">
+        <label for="profilePhotoInput">Profile picture</label>
+        <div class="profile-preview">
+          <div class="profile-avatar" id="profilePreviewAvatar">Q</div>
+          <div>
+            <label class="btn soft" for="profilePhotoInput" style="display:inline-block">Choose image</label>
+            <input class="profile-file" id="profilePhotoInput" type="file" accept="image/*">
+            <div class="profile-hint">PNG or JPG. It is resized to 160 px and stored with your account.</div>
+          </div>
+        </div>
+        <button class="btn ghost" id="profilePhotoClear" type="button" style="margin-top:10px">Remove picture</button>
+      </div>
+    </div>
+    <div class="profile-msg" id="profileMsg"></div>
+    <div class="profile-actions">
+      <button class="btn" id="profileSaveBtn" type="button">Save changes</button>
+      <button class="btn ghost" id="profileCancelBtn" type="button">Cancel</button>
+    </div>
+  </div>
+</section>
 
 <section class="page" id="settings"><div class="grid two"><div class="card"><h3>Workspace settings</h3><p class="small">Personalize your workspace and account.</p><div class="field" style="margin-top:16px"><label>Company / workspace name</label><input id="companyNameInput" class="control" placeholder="e.g. Nile Manufacturing"></div><div class="field" style="margin-top:12px"><label>Workspace / manager name</label><input id="managerInput" class="control" placeholder="Procurement Manager"></div><button id="saveSettings" class="btn" style="margin-top:12px">Save settings</button><p id="settingsMsg" class="small"></p><div class="section-head"><h2>Appearance</h2></div><p class="small">Choose the theme that works best for you.</p><button class="btn soft" id="settingsThemeToggle">☾ Switch light / dark mode</button></div><div class="card"><h3>Data management</h3><p class="small">Local mode stores quotations in this browser only. After Firebase Authentication and Cloud Firestore are configured, signed-in company members can share the same company workspace across devices.</p><p class="small">Each company has a separate company ID. Do not use real company data until Firestore security rules are deployed and tested.</p><button id="clearData" class="btn danger" style="margin-top:14px">Clear all saved quotations</button></div></div><div class="card" style="margin-top:17px"><div class="row"><div><h3>Account & authentication</h3><p class="small">Create an account on this device, or connect Firebase to share one company workspace across devices.</p></div><span class="pill warn" id="firebaseBadge">NOT CONNECTED</span></div><div class="auth-status" id="firebaseStatus">Firebase is not configured. Local workspace mode is active.</div><div class="field"><label>Firebase Web App configuration (JSON)</label><textarea id="firebaseConfig" class="control" rows="5" placeholder='Paste your Firebase web app config JSON here'></textarea></div><button class="btn" id="connectFirebase" style="margin-top:10px">Connect Firebase</button><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><div class="firebase-grid"><div class="field wide"><label>Company name (required when creating a new company account)</label><input id="authCompanyName" class="control" placeholder="Company legal or trading name"></div><div class="field"><label>Email address</label><input id="authEmail" class="control" type="email" placeholder="name@company.com" autocomplete="username"></div><div class="field"><label>Password</label><input id="authPassword" class="control" type="password" placeholder="Password" autocomplete="current-password"></div><div><button class="btn" id="signInBtn">Sign in</button> <button class="btn soft" id="createAccountBtn">Create account</button></div><div><button class="btn ghost" id="signOutBtn">Sign out</button> <button class="btn ghost" id="togglePasswordBtn" type="button">Show password</button></div><div class="field"><label>New password <small>(password reset only)</small></label><input id="authNewPassword" class="control" type="password" placeholder="New password" autocomplete="new-password"></div><div class="field"><label>Recovery code <small>(password reset only)</small></label><input id="authRecoveryCode" class="control" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div><button class="btn ghost" id="resetPasswordBtn" type="button">Reset password</button></div><p class="small muted" id="recoveryHint">A recovery code is shown once when an account is created here. Save it: it is the only way back in if the password is lost.</p></div><p class="small muted" id="authMessage">Connect Firebase, then create the first company owner account. Additional employee invitations require the secure Cloud Functions workflow included in this ZIP.</p><div class="auth-status" id="cloudDataStatus">Cloud database: not connected. Local browser storage is active.</div><p class="small muted">Account security note: locking this workspace is a local screen lock. Disabling or deleting a Firebase user account requires authorized administrator permissions and is not performed from this page.</p></div><div class="card" style="margin-top:17px"><h3>Company team access</h3><p class="small">The company owner can generate a one-time invitation code for a teammate. The teammate signs in with their own email, then redeems the code to join this company workspace.</p><div class="firebase-grid" style="margin-top:14px"><div class="field"><label>Teammate email</label><input id="inviteEmail" class="control" type="email" placeholder="colleague@company.com"></div><div class="field"><label>Invitation code</label><input id="inviteCode" class="control" placeholder="Paste invitation code"></div><div><button class="btn" id="createInviteBtn">Generate invite</button></div><div><button class="btn soft" id="redeemInviteBtn">Join company</button></div></div><p class="small muted" id="teamMessage">Invitation actions require the included Firebase Cloud Functions to be deployed.</p></div><div class="card" style="margin-top:17px"><h3>Analysis engine</h3><p class="small">Every figure comes from a deterministic operations-research model: mandatory requirement rules, min-max normalisation, weighted multi-criteria scoring, sensitivity analysis and an integer purchase-quantity model. Firebase Authentication manages sign-in and Cloud Firestore stores each company workspace after setup; no AI model, no machine learning and no external price feed are involved.</p><div class="notice" style="margin-top:13px">Connection status: <b>Local quotation storage.</b> This version does not claim to use live supplier, competitor or market data.</div></div></section>
 <div class="footer"><strong>QuoteLens</strong> · Smart Procurement Intelligence<br><span>Clear comparisons. Confident decisions.</span><br>© 2026 QuoteLens. All rights reserved.</div>
@@ -1215,7 +1295,7 @@ function unitLabel(q){return baseUnit(q.unit)}
 function compatible(a,b){return baseUnit(a.unit)===baseUnit(b.unit)}
 function groupQuotes(){let g={};quotes.forEach(q=>{let k=q.product.trim().toLowerCase()+'|'+baseUnit(q.unit);(g[k]??=[]).push(q)});return g}
 function status(q){let same=quotes.filter(x=>x.product.toLowerCase()===q.product.toLowerCase()&&compatible(x,q));if(same.length<2)return 'Only offer';let low=Math.min(...same.map(normalized));return Math.abs(normalized(q)-low)<1e-9?'Best price':normalized(q)>low*1.2?'Higher price':'Competitive'}
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',upload:'Upload quotations',suppliers:'Supplier directory',comparison:'Price comparison',analysis:'Smart analysis',reports:'Reports & export',settings:'Settings & data'})[id]||id;render();window.scrollTo(0,0)}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',upload:'Upload quotations',suppliers:'Supplier directory',comparison:'Price comparison',analysis:'Smart analysis',reports:'Reports & export',settings:'Settings & data',profile:'Profile'})[id]||id;render();window.scrollTo(0,0)}
 document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>showPage(n.dataset.page)));
 document.getElementById('loadDemoData')?.addEventListener('click',loadDemoData);
 function render(){
@@ -2464,6 +2544,221 @@ if(currentLanguage==='ar') applyLanguage('ar');
     waitForSession(6000).then(function (ok) { if (ok) hideScreen(); });
   }
   document.addEventListener('click', function () { if (signedInNow()) hideScreen(); }, true);
+})();
+
+</script>
+<script>
+/* Profile page: name, email and picture.
+ *
+ * Firestore has no Storage bucket on this project, so the picture is resized in the browser
+ * to 160 px and stored as a JPEG data URL on users/{uid}.photoDataUrl (a few kilobytes, far
+ * under the 1 MB document limit). The name is users/{uid}.displayName plus the Firebase
+ * Auth profile, so it survives reload and every later sign-in.
+ */
+(function () {
+  var el = function (id) { return document.getElementById(id); };
+  if (!el('profile')) return;
+
+  var pendingPhoto = null;   // data URL chosen in this edit session
+  var clearPhoto = false;
+
+  function firebaseUser() {
+    try {
+      if (window.firebase && firebase.apps && firebase.apps.length) return firebase.auth().currentUser;
+    } catch (e) {}
+    return null;
+  }
+
+  function session() {
+    try { if (typeof QLAuth !== 'undefined' && QLAuth.current()) return QLAuth.current(); } catch (e) {}
+    return null;
+  }
+
+  function paintAvatar(node, name, photo) {
+    if (!node) return;
+    if (photo) {
+      node.style.backgroundImage = 'url("' + photo + '")';
+      node.textContent = '';
+    } else {
+      node.style.backgroundImage = '';
+      node.textContent = (name || 'Q').trim().charAt(0).toUpperCase() || 'Q';
+    }
+  }
+
+  function paintHeader(name, photo) {
+    Array.prototype.forEach.call(document.querySelectorAll('.avatar'), function (node) {
+      paintAvatar(node, name, photo);
+    });
+    if (el('userName')) el('userName').textContent = name || '';
+    if (el('menuUserName')) el('menuUserName').textContent = name || '';
+  }
+
+  function msg(text, kind) {
+    var node = el('profileMsg');
+    if (!node) return;
+    node.textContent = text || '';
+    node.className = 'profile-msg' + (kind ? ' ' + kind : '');
+  }
+
+  var cache = { name: '', email: '', photo: '' };
+
+  function render() {
+    var user = firebaseUser();
+    var local = session();
+    var name = cache.name || (user && (user.displayName || '')) || (local && local.companyName) || '';
+    var email = (user && user.email) || (local && local.email) || '';
+    if (!user && !local) {
+      name = name || 'Not signed in';
+      email = email || 'Sign in to keep a profile';
+    }
+    if (el('profileName')) el('profileName').textContent = name || 'Unnamed account';
+    if (el('profileEmail')) el('profileEmail').textContent = email || 'No email on this account';
+    paintAvatar(el('profileAvatar'), name, cache.photo);
+    paintAvatar(el('profilePreviewAvatar'), name, cache.photo);
+    if (el('profileModeBadge')) {
+      el('profileModeBadge').textContent = user ? 'CLOUD ACCOUNT' : (local ? 'BROWSER ACCOUNT' : 'NO ACCOUNT');
+    }
+    if (el('profileEditBtn')) el('profileEditBtn').style.display = (user || local) ? '' : 'none';
+    paintHeader(name, cache.photo);
+  }
+
+  function loadProfile() {
+    var user = firebaseUser();
+    var local = session();
+    if (!user) { cache = { name: '', email: '', photo: '' }; render(); return Promise.resolve(); }
+    if (typeof db === 'undefined' || !db) { render(); return Promise.resolve(); }
+    return db.collection('users').doc(user.uid).get().then(function (doc) {
+      var data = doc.exists ? doc.data() : {};
+      cache = {
+        name: data.displayName || user.displayName || '',
+        email: user.email || data.email || '',
+        photo: data.photoDataUrl || ''
+      };
+      render();
+    }).catch(function () { render(); });
+  }
+
+  function openEdit() {
+    if (el('profileEditCard')) el('profileEditCard').classList.add('show');
+    if (el('profileNameInput')) el('profileNameInput').value = cache.name || (firebaseUser() && firebaseUser().displayName) || '';
+    pendingPhoto = null;
+    clearPhoto = false;
+    paintAvatar(el('profilePreviewAvatar'), cache.name, cache.photo);
+    msg('');
+    if (el('profileNameInput')) el('profileNameInput').focus();
+  }
+
+  function closeEdit() {
+    if (el('profileEditCard')) el('profileEditCard').classList.remove('show');
+    pendingPhoto = null;
+    clearPhoto = false;
+    msg('');
+  }
+
+  // Resize in the browser: 160 px square crop, JPEG. Keeps the document tiny.
+  function readPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file) return reject(new Error('No file chosen.'));
+      if (!/^image\//.test(file.type)) return reject(new Error('Choose a PNG or JPG image.'));
+      if (file.size > 8 * 1024 * 1024) return reject(new Error('That image is larger than 8 MB. Choose a smaller one.'));
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('The image could not be read.')); };
+      reader.onload = function () {
+        var img = new Image();
+        img.onerror = function () { reject(new Error('That file is not a readable image.')); };
+        img.onload = function () {
+          var size = 160;
+          var canvas = document.createElement('canvas');
+          canvas.width = size; canvas.height = size;
+          var ctx = canvas.getContext('2d');
+          var side = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function save() {
+    var name = (el('profileNameInput').value || '').trim();
+    if (name.length < 2) return msg('Enter a display name of at least 2 characters.', 'err');
+    if (name.length > 60) return msg('Keep the display name under 60 characters.', 'err');
+    var user = firebaseUser();
+    var local = session();
+    if (!user && !local) return msg('Sign in first, then edit your profile.', 'err');
+
+    var photo = pendingPhoto || (clearPhoto ? '' : cache.photo);
+
+    if (!user) {
+      try { localStorage.setItem('ql_profile_name', name); } catch (e) {}
+      cache.name = name;
+      cache.photo = photo;
+      render();
+      msg('Profile saved in this browser.', 'ok');
+      return closeEditSoon();
+    }
+
+    if (typeof db === 'undefined' || !db) return msg('The cloud database is not connected, so this cannot be saved yet.', 'err');
+    msg('Saving…');
+    var update = { displayName: name, photoDataUrl: photo || '' };
+    return db.collection('users').doc(user.uid).set(update, { merge: true }).then(function () {
+      if (typeof user.updateProfile === 'function') user.updateProfile({ displayName: name, photoURL: photo || null });
+      cache.name = name;
+      cache.photo = photo;
+      render();
+      msg('Profile saved.', 'ok');
+      closeEditSoon();
+    }).catch(function (e) {
+      msg((e && e.message) || 'Could not save the profile.', 'err');
+    });
+  }
+
+  function closeEditSoon() {
+    setTimeout(function () {
+      if (el('profileEditCard')) el('profileEditCard').classList.remove('show');
+    }, 1200);
+  }
+
+  if (el('profileEditBtn')) el('profileEditBtn').addEventListener('click', openEdit);
+  if (el('profileCancelBtn')) el('profileCancelBtn').addEventListener('click', closeEdit);
+  if (el('profileSaveBtn')) el('profileSaveBtn').addEventListener('click', save);
+  if (el('profilePhotoClear')) el('profilePhotoClear').addEventListener('click', function () {
+    pendingPhoto = null; clearPhoto = true;
+    paintAvatar(el('profilePreviewAvatar'), (el('profileNameInput').value || '').trim() || cache.name, '');
+    msg('The picture will be removed when you save.', '');
+  });
+  if (el('profilePhotoInput')) el('profilePhotoInput').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    readPhoto(file).then(function (dataUrl) {
+      pendingPhoto = dataUrl; clearPhoto = false;
+      paintAvatar(el('profilePreviewAvatar'), (el('profileNameInput').value || '').trim() || cache.name, dataUrl);
+      msg('Picture ready. Press Save changes to keep it.', 'ok');
+    }).catch(function (e) { msg(e.message, 'err'); });
+  });
+
+  // keep the preview initial in step while typing a name
+  if (el('profileNameInput')) el('profileNameInput').addEventListener('input', function () {
+    if (pendingPhoto || (!clearPhoto && cache.photo)) return;
+    paintAvatar(el('profilePreviewAvatar'), this.value, '');
+  });
+
+  // Re-load whenever the page is opened or the account changes.
+  var originalShowPage = window.showPage;
+  if (typeof originalShowPage === 'function') {
+    window.showPage = function (id) {
+      originalShowPage.apply(this, arguments);
+      if (id === 'profile') loadProfile();
+    };
+  }
+  if (window.firebase && firebase.auth) {
+    try { firebase.auth().onAuthStateChanged(function () { loadProfile(); }); } catch (e) {}
+  }
+  setTimeout(loadProfile, 2500);
+  setTimeout(loadProfile, 6000);
+  window.qlReloadProfile = loadProfile;
 })();
 
 </script>
