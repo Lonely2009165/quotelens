@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="d6ae1f602dd6"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="fce9b954ea98"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2839,7 +2839,6 @@ if(currentLanguage==='ar') applyLanguage('ar');
     if (name.length > 60) return msg('Keep the display name under 60 characters.', 'err');
     var user = firebaseUser();
     var local = session();
-    if (!user && !local) return msg('Sign in first, then edit your profile.', 'err');
 
     var photo = pendingPhoto || (clearPhoto ? '' : cache.photo);
 
@@ -2848,7 +2847,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
         localStorage.setItem('ql_profile_name', name);
         if (photo) localStorage.setItem('ql_profile_photo', photo);
         else localStorage.removeItem('ql_profile_photo');
-      } catch (e) {}
+      } catch (e) {
+        return msg('This browser would not store the picture (storage is full). Try a smaller image.', 'err');
+      }
       cache.name = name;
       cache.photo = photo;
       cache.role = 'guest';
