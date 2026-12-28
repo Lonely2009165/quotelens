@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="66a6f13eb052"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="46f8fd29053e"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2525,7 +2525,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
         try { exp = inv.expiresAt && inv.expiresAt.toDate ? inv.expiresAt.toDate() : (inv.expiresAt ? new Date(inv.expiresAt) : null); } catch (e) {}
         if (exp && exp.getTime() < Date.now()) throw new Error('That invitation code has expired.');
         return d.collection('users').doc(u.uid).set({
-          companyId: inv.companyId, role: 'member',
+          companyId: inv.companyId, role: 'member', inviteCode: entered,
           displayName: u.displayName || inv.invitedEmail || u.email, email: u.email
         }, { merge: true }).then(function () {
           return ref.update({ used: true, usedBy: u.uid, usedAt: stamp() });
