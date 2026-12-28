@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="7302d0d551d3"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="487abad57752"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2832,6 +2832,52 @@ if(currentLanguage==='ar') applyLanguage('ar');
     setTimeout(function () { apply(); endCarry(); }, 11000);
   }
 
+  // The account this device last signed in with. The app opens on it immediately, before
+  // Firebase has said anything, so a slow or blocked SDK can never bounce a signed-in user
+  // back to the sign-in form.
+  function cachedAccount() {
+    try {
+      var raw = localStorage.getItem('ql_session_account');
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return parsed && parsed.uid ? parsed : null;
+    } catch (e) { return null; }
+  }
+  function rememberSession(user) {
+    try {
+      if (!user || !user.uid) return;
+      localStorage.setItem('ql_session_account', JSON.stringify({
+        uid: user.uid, email: user.email || '', name: user.displayName || ''
+      }));
+    } catch (e) {}
+  }
+  window.qlRememberSession = rememberSession;
+  window.qlCachedAccount = cachedAccount;
+
+  var reconnectTimer = null;
+  var statusBeforeReconnect = null;
+  function showReconnect() {
+    var node = document.getElementById('workspaceStatus');
+    if (!node) return;
+    if (statusBeforeReconnect === null) statusBeforeReconnect = node.textContent;
+    node.textContent = 'Reconnecting to your account\u2026 your quotations stay on this device.';
+  }
+  function clearReconnect() {
+    if (statusBeforeReconnect !== null) {
+      var node = document.getElementById('workspaceStatus');
+      if (node) node.textContent = statusBeforeReconnect;
+      statusBeforeReconnect = null;
+    }
+  }
+  function watchReconnect() {
+    if (reconnectTimer) return;
+    reconnectTimer = setInterval(function () {
+      if (cloudUser()) { clearReconnect(); return; }
+      showReconnect();
+    }, 2000);
+    setTimeout(function () { if (!cloudUser()) showReconnect(); }, 4000);
+  }
+
   function cloudUser() {
     try { if (window.firebase && firebase.apps && firebase.apps.length) return firebase.auth().currentUser; } catch (e) {}
     return null;
@@ -2878,7 +2924,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     signinMsg(t('working'));
     if (el('signInBtn')) el('signInBtn').click();
     waitForSession(9000).then(function (ok) {
-      if (ok) { setEntryChoice('account'); setGuestTab(false); hideScreen(); return; }
+      if (ok) { setEntryChoice('account'); setGuestTab(false); rememberSession(cloudUser()); clearReconnect(); hideScreen(); return; }
       var hint = (el('authMessage') && el('authMessage').textContent) || '';
       signinMsg(hint || t('failed'));
     });
@@ -2951,7 +2997,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     signupMsg(t('working'));
     if (el('createAccountBtn')) el('createAccountBtn').click();
     waitForSession(9000).then(function (ok) {
-      if (ok) { setEntryChoice('account'); setGuestTab(false); }
+      if (ok) { setEntryChoice('account'); setGuestTab(false); rememberSession(cloudUser()); clearReconnect(); }
       if (!ok) {
         var hint = (el('authMessage') && el('authMessage').textContent) || '';
         signupMsg(hint || t('failed'));
@@ -3017,6 +3063,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   function signOutEverywhere() {
     setEntryChoice('');
     setGuestTab(false);
+    try { localStorage.removeItem('ql_session_account'); } catch (e) {}
     endCarry();
     try { if (typeof QLAuth !== 'undefined' && QLAuth.signOut) QLAuth.signOut(); } catch (e) {}
     try {
@@ -3085,6 +3132,14 @@ if(currentLanguage==='ar') applyLanguage('ar');
   function decideEntry() {
     if (cloudUser()) { setEntryChoice('account'); setGuestTab(false); hideRestoring(); return hideScreen(); }
     if (guestTab()) { hideRestoring(); return hideScreen(); }
+    var cached = cachedAccount();
+    if (cached) {
+      setEntryChoice('account');
+      hideRestoring();
+      hideScreen();
+      watchReconnect();
+      return;
+    }
     setMode(false);
     paintText();
     if (entryChoice() === 'account') {
@@ -3100,12 +3155,18 @@ if(currentLanguage==='ar') applyLanguage('ar');
     setTimeout(function () {
       if (cloudUser()) { restoring = false; setEntryChoice('account'); setGuestTab(false); hideRestoring(); hideScreen(); }
       else if (restoring && Date.now() - startedAt > 9000) {
-        restoring = false; hideRestoring(); showScreen(); paintText(); signinMsg(t('restoreFailed'));
+        restoring = false; hideRestoring();
+        if (cachedAccount()) { hideScreen(); watchReconnect(); return; }
+        showScreen(); paintText(); signinMsg(t('restoreFailed'));
       }
     }, ms);
   });
   if (window.firebase && firebase.auth) {
-    try { firebase.auth().onAuthStateChanged(function (user) { if (user) { setEntryChoice('account'); hideScreen(); } }); } catch (e) {}
+    try {
+      firebase.auth().onAuthStateChanged(function (user) {
+        if (user) { setEntryChoice('account'); setGuestTab(false); rememberSession(user); clearReconnect(); hideScreen(); }
+      });
+    } catch (e) {}
   }
   setTimeout(function () { if (cloudUser()) hideScreen(); }, 4000);
   setTimeout(function () { if (cloudUser()) hideScreen(); }, 8000);
@@ -3294,6 +3355,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
         company: ''
       };
       rememberAccount(cache.name, cache.email);
+      if (window.qlRememberSession) window.qlRememberSession(user);
       if (cache.photo) { try { localStorage.setItem('ql_profile_photo', cache.photo); } catch (e) {} }
       if (cache.name) { try { localStorage.setItem('ql_profile_name', cache.name); } catch (e) {} }
       render();
