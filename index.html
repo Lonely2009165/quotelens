@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="46f8fd29053e"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="4444c4aa6e99"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2375,6 +2375,18 @@ if(currentLanguage==='ar') applyLanguage('ar');
     }, true);
   })();
 
+  // ---- one answer to "is this an account?" ----------------------------------------
+  // Every guest-only and account-only branch in the app asks this, so no card can drift.
+  window.qlIsAccount = function () {
+    try { if (window.firebase && firebase.apps && firebase.apps.length && firebase.auth().currentUser) return true; } catch (e) {}
+    try { if (typeof QLAuth !== 'undefined' && QLAuth.current()) return true; } catch (e) {}
+    try { if (localStorage.getItem('ql_last_account')) return true; } catch (e) {}
+    return false;
+  };
+  window.qlGuestTab = function () {
+    try { return sessionStorage.getItem('ql_guest_tab') === '1'; } catch (e) { return false; }
+  };
+
   // ---- lens mark ------------------------------------------------------------------
   // The rounded badge carried the letters QL. It now carries a lens with a check inside,
   // drawn as inline SVG so it stays crisp at every size. Same box, same blue, same place.
@@ -2455,13 +2467,17 @@ if(currentLanguage==='ar') applyLanguage('ar');
       joinBtn.style.display = on ? '' : 'none';
     }
 
+    // The app's own handlers call Cloud Functions that are not deployed; take them over.
+    createBtn.onclick = null;
+    joinBtn.onclick = null;
+
     var guestLine = document.getElementById('teamGuestLine');
     function paintTeamState() {
-      var signedIn = !!user();
+      var signedIn = (window.qlIsAccount ? window.qlIsAccount() : !!user());
       fields(signedIn);
       if (signedIn) {
         if (guestLine) guestLine.style.display = 'none';
-        if (!msg || !msg.textContent || /Cloud Functions|invitation code for a teammate/i.test(msg.textContent)) {
+        if (!msg || !msg.textContent || /Cloud Functions|invitation code for a teammate|Sign in to your company account/i.test(msg.textContent)) {
           say('Generate a code and share it with your teammate. Each code works once and expires in 7 days.');
         }
         return;
@@ -2482,7 +2498,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
         else if (createBtn.parentNode) createBtn.parentNode.appendChild(guestLine);
       }
       guestLine.style.display = '';
-      say('Sign in to your company account to invite a teammate.');
+      say('');
     }
 
     createBtn.addEventListener('click', function () {
@@ -2549,6 +2565,14 @@ if(currentLanguage==='ar') applyLanguage('ar');
       if (am && /Cloud Functions/i.test(am.textContent || '')) {
         am.textContent = 'Create the first company owner account, then invite teammates from Company team access.';
       }
+      if (window.qlIsAccount && window.qlIsAccount()) {
+        var ws = el('workspaceStatus');
+        if (ws && /Local browser workspace|Connect Firebase/i.test(ws.textContent || '')) {
+          ws.textContent = 'Signed in to your company account.';
+        }
+        var dm = el('dataModeBadge');
+        if (dm && /^(LOCAL DATA|DEMO DATA)$/i.test((dm.textContent || '').trim())) dm.textContent = 'CLOUD WORKSPACE';
+      }
       Array.prototype.forEach.call(document.querySelectorAll('#settings p, #settings .notice'), function (node) {
         var text = (node.textContent || '').trim();
         if (/^Account security note:/i.test(text)) node.parentNode.removeChild(node);
@@ -2559,6 +2583,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     tidy();
     setTimeout(tidy, 1500);
     setTimeout(paintTeamState, 4000);
+    [800, 2500, 6000, 10000].forEach(function (ms) { setTimeout(function () { tidy(); paintTeamState(); }, ms); });
     var originalShow = window.showPage;
     if (typeof originalShow === 'function') {
       window.showPage = function (id) {
@@ -2566,9 +2591,12 @@ if(currentLanguage==='ar') applyLanguage('ar');
         if (id === 'settings') { tidy(); setTimeout(paintTeamState, 60); }
       };
     }
-    if (fb() && fb().auth) {
-      try { fb().auth().onAuthStateChanged(function () { paintTeamState(); }); } catch (e) {}
-    }
+    (function listen(attempt) {
+      if (fb() && fb().auth) {
+        try { fb().auth().onAuthStateChanged(function () { paintTeamState(); tidy(); }); return; } catch (e) {}
+      }
+      if (attempt < 12) setTimeout(function () { listen(attempt + 1); }, 700);
+    })(0);
   })();
 
   // ---- start ---------------------------------------------------------------------
@@ -3113,7 +3141,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     // Whatever the app already knows about the account is enough to paint the card: a live
     // user, the local session's email, or the last account this device used.
     var knownEmail = (user && user.email) || (local && local.email) || lastEmail() || '';
-    var account = !!(user || knownEmail);
+    var account = !!(user || knownEmail) || (typeof window.qlIsAccount === 'function' ? window.qlIsAccount() : false);
     var name = cache.name || (user && (user.displayName || '')) || lastName() || '';
     var email = knownEmail;
     if (account) {
