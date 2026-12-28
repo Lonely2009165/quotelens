@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="0eb310f4cd0e"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="08a9680f139c"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -2757,7 +2757,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
           db.collection('users').doc(user.uid).set(patch, { merge: true }).catch(function () {});
         }
         if (typeof user.updateProfile === 'function') {
-          user.updateProfile({ displayName: name, photoURL: photo || null });
+          user.updateProfile({ displayName: name, photoURL: null });
         }
       } catch (e) {}
       if (!incoming.length) return true;
@@ -3085,49 +3085,83 @@ if(currentLanguage==='ar') applyLanguage('ar');
   }
 
   var cache = { name: '', email: '', photo: '', role: '', company: '' };
+  var loadingTimer = null;
+
+  function rememberAccount(name, email) {
+    try {
+      if (!email) return;
+      localStorage.setItem('ql_last_account', JSON.stringify({ name: name || '', email: email }));
+    } catch (e) {}
+  }
+  function lastAccount() {
+    try {
+      var raw = localStorage.getItem('ql_last_account');
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return parsed && parsed.email ? parsed : null;
+    } catch (e) { return null; }
+  }
+  function lastEmail() { var a = lastAccount(); return a ? a.email : ''; }
+  function lastName() { var a = lastAccount(); return a ? (a.name || '') : ''; }
 
   function render() {
     var user = firebaseUser();
     var local = session();
-    var name = cache.name || (user && (user.displayName || '')) || '';
-    var email = (user && user.email) || '';
-    if (!user) {
-      var guestTab = false;
-      try { guestTab = sessionStorage.getItem('ql_guest_tab') === '1'; } catch (e) {}
-      if (!guestTab) {
-        // An account may still be restoring, so never present a guest profile on its own.
-        if (el('profileName')) el('profileName').textContent = 'Loading your account\u2026';
-        if (el('profileEmail')) el('profileEmail').textContent = '';
-        if (el('profileRole')) el('profileRole').style.display = 'none';
-        if (el('profileUpsell')) el('profileUpsell').style.display = 'none';
-        if (el('profileEditBtn')) el('profileEditBtn').style.display = 'none';
-        if (el('profileModeBadge')) el('profileModeBadge').style.display = 'none';
-        paintAvatar(el('profileAvatar'), '', '');
-        paintAvatar(el('profilePreviewAvatar'), '', '');
-        return;
-      }
+    var guestTab = false;
+    try { guestTab = sessionStorage.getItem('ql_guest_tab') === '1'; } catch (e) {}
+    // Whatever the app already knows about the account is enough to paint the card: a live
+    // user, the local session's email, or the last account this device used.
+    var knownEmail = (user && user.email) || (local && local.email) || lastEmail() || '';
+    var account = !!(user || knownEmail);
+    var name = cache.name || (user && (user.displayName || '')) || lastName() || '';
+    var email = knownEmail;
+    if (account) {
+      if (!name) name = email ? email.split('@')[0] : 'Your account';
+      rememberAccount(name, email);
+      if (el('profileRole')) el('profileRole').style.display = '';
+    } else if (guestTab) {
       if (el('profileRole')) el('profileRole').style.display = '';
       // A browser session is not an account: never show an address the user did not type.
       name = cache.name || 'Guest';
       email = cache.name ? 'Browser account on this device' : 'Your quotations stay in this browser';
+    } else {
+      // Nothing known yet: wait a moment, then hand over to the login screen instead of
+      // leaving a waiting line on the card for ever.
+      if (el('profileName')) el('profileName').textContent = 'Loading your account\u2026';
+      if (el('profileEmail')) el('profileEmail').textContent = '';
+      if (el('profileRole')) el('profileRole').style.display = 'none';
+      if (el('profileUpsell')) el('profileUpsell').style.display = 'none';
+      if (el('profileEditBtn')) el('profileEditBtn').style.display = 'none';
+      if (el('profileModeBadge')) el('profileModeBadge').style.display = 'none';
+      paintAvatar(el('profileAvatar'), '', '');
+      paintAvatar(el('profilePreviewAvatar'), '', '');
+      if (!loadingTimer) {
+        loadingTimer = setTimeout(function () {
+          loadingTimer = null;
+          if (!firebaseUser() && !lastEmail() && !guestTab) {
+            if (window.qlShowLogin) window.qlShowLogin();
+          }
+        }, 1200);
+      }
+      return;
     }
     if (el('profileName')) el('profileName').textContent = name || 'Unnamed account';
     if (el('profileEmail')) el('profileEmail').textContent = email || 'No email on this account';
     paintAvatar(el('profileAvatar'), name, cache.photo);
     paintAvatar(el('profilePreviewAvatar'), name, cache.photo);
-    var role = user ? (cache.role || 'owner') : 'guest';
+    var role = account ? (cache.role || 'owner') : 'guest';
     if (el('profileRole')) {
       el('profileRole').textContent = role === 'owner' ? 'OWNER \u00b7 ADMINISTRATOR'
         : role === 'member' ? 'MEMBER'
         : 'GUEST';
     }
     if (el('profileCompany')) {
-      el('profileCompany').textContent = cache.company ? 'Workspace: ' + cache.company : (user ? 'No workspace yet' : '');
+      el('profileCompany').textContent = cache.company ? 'Workspace: ' + cache.company : (account ? 'No workspace yet' : '');
     }
     if (el('profileModeBadge')) {
       // One label only: a browser account already carries the GUEST pill under the name.
       el('profileModeBadge').textContent = 'CLOUD ACCOUNT';
-      el('profileModeBadge').style.display = user ? '' : 'none';
+      el('profileModeBadge').style.display = account ? '' : 'none';
     }
     if (el('profileEditBtn')) el('profileEditBtn').style.display = '';
     if (el('profileUpsell')) el('profileUpsell').style.display = user ? 'none' : '';
@@ -3149,6 +3183,13 @@ if(currentLanguage==='ar') applyLanguage('ar');
     var user = firebaseUser();
     var local = session();
     if (!user) {
+      var local2 = session();
+      var known = lastAccount();
+      if ((local2 && local2.email) || known) {
+        cache = { name: (known && known.name) || '', email: (local2 && local2.email) || (known && known.email) || '', photo: '', role: 'owner', company: '' };
+        render();
+        return Promise.resolve();
+      }
       var saved = readLocalProfile();
       cache = { name: saved.name, email: '', photo: saved.photo, role: 'guest', company: '' };
       render();
@@ -3164,6 +3205,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
         role: data.role || 'owner',
         company: ''
       };
+      rememberAccount(cache.name, cache.email);
+      if (cache.photo) { try { localStorage.setItem('ql_profile_photo', cache.photo); } catch (e) {} }
+      if (cache.name) { try { localStorage.setItem('ql_profile_name', cache.name); } catch (e) {} }
       render();
       if (data.companyId && typeof db !== 'undefined' && db) {
         db.collection('companies').doc(data.companyId).get().then(function (company) {
@@ -3245,7 +3289,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
     msg('Saving…');
     var update = { displayName: name, photoDataUrl: photo || '' };
     return db.collection('users').doc(user.uid).set(update, { merge: true }).then(function () {
-      if (typeof user.updateProfile === 'function') user.updateProfile({ displayName: name, photoURL: photo || null });
+      // A data URL is far too long for the Auth profile field, so the picture lives on the
+      // Firestore record only and the Auth profile keeps just the name.
+      if (typeof user.updateProfile === 'function') user.updateProfile({ displayName: name, photoURL: null }).catch(function () {});
       cache.name = name;
       cache.photo = photo;
       render();
@@ -3261,6 +3307,15 @@ if(currentLanguage==='ar') applyLanguage('ar');
       if (el('profileEditCard')) el('profileEditCard').classList.remove('show');
     }, 1200);
   }
+
+  // The account dropdown is gone for good: no toggle, no panel, no chevron. The picture is
+  // the only way in, and it goes straight to the profile page.
+  Array.prototype.forEach.call(document.querySelectorAll('.account-wrap'), function (wrap) {
+    if (wrap.querySelector('#accountMenu') || wrap.querySelector('#accountToggle')) {
+      wrap.style.display = 'none';
+      wrap.setAttribute('aria-hidden', 'true');
+    }
+  });
 
   // One tap on the header picture opens the profile page. Capture phase, so the app's own
   // dropdown handler never runs and no menu opens over it.
