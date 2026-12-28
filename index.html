@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="bc8ed3912c8b"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="650b72c7d7ab"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -1429,7 +1429,7 @@ document.querySelector('#statQuotes')?.parentElement?.querySelector('.hint') && 
 document.querySelector('#statBest')?.parentElement?.querySelector('.hint') && (document.querySelector('#statBest').parentElement.querySelector('.hint').textContent = vals.length ? 'Lowest cost per comparable unit' : 'Calculated after adding offers');
 document.querySelector('#statGap')?.parentElement?.querySelector('.hint') && (document.querySelector('#statGap').parentElement.querySelector('.hint').textContent = vals.length ? 'Highest minus lowest unit cost' : 'Shows the price difference');
 let latest=[...quotes].slice(-6).reverse();
-document.getElementById('recentRows').innerHTML=latest.length?latest.map(q=>`<tr><td><b>${esc(q.supplier)}</b></td><td>${esc(q.product)}</td><td>${q.quantity} ${esc(q.unit)}</td><td><b>${money(normalized(q))}</b> / ${esc(unitLabel(q))}</td><td><span class="pill ${status(q)==='Best price'?'good':status(q)==='Higher price'?'bad':'blue'}">${status(q)}</span></td></tr>`).join(''):`<tr><td colspan="5"><div class="empty">No quotations yet. Add your first offer to see supplier activity, compare prices and build your report.</div></td></tr>`;
+document.getElementById('recentRows').innerHTML=latest.length?latest.map(q=>`<tr data-ql-id="${q.id}"><td><b>${esc(q.supplier)}</b></td><td>${esc(q.product)}</td><td>${q.quantity} ${esc(q.unit)}</td><td><b>${money(normalized(q))}</b> / ${esc(unitLabel(q))}</td><td><span class="pill ${status(q)==='Best price'?'good':status(q)==='Higher price'?'bad':'blue'}">${status(q)}</span></td></tr>`).join(''):`<tr><td colspan="5"><div class="empty">No quotations yet. Add your first offer to see supplier activity, compare prices and build your report.</div></td></tr>`;
 renderSuppliers();renderComparison();renderAnalysis();renderReport();renderMiniChart();if(typeof renderOR==='function')renderOR();
 }
 function renderSuppliers(){
@@ -1437,12 +1437,12 @@ let unique=[...new Set(quotes.map(q=>q.supplier))], products=[...new Set(quotes.
 let s=document.getElementById('supplierSearch')?.value.toLowerCase()||'', groups={};
 quotes.forEach(q=>(groups[q.supplier]??=[]).push(q));
 let arr=Object.entries(groups).filter(([name])=>name.toLowerCase().includes(s));
-document.getElementById('supplierRows').innerHTML=arr.length?arr.map(([name,items])=>{let avg=items.reduce((a,q)=>a+normalized(q),0)/items.length;let products=[...new Set(items.map(q=>q.product))];let delivery=items.map(q=>q.delivery).filter(x=>x!==''&&x!=null);return `<tr><td><b>${esc(name)}</b></td><td>${items.length}</td><td>${products.map(esc).join(', ')}</td><td>${money(avg)}</td><td>${delivery.length?Math.min(...delivery)+'–'+Math.max(...delivery)+' days':'Not provided'}</td></tr>`}).join(''):`<tr><td colspan="5"><div class="table-empty"><div class="table-empty-icon">♙</div><b>No supplier records yet</b><span>Supplier names are created automatically when you add or import quotations.</span><button class="btn soft" onclick="showPage('upload')">Add the first quotation</button></div></td></tr>`;
+document.getElementById('supplierRows').innerHTML=arr.length?arr.map(([name,items])=>{let avg=items.reduce((a,q)=>a+normalized(q),0)/items.length;let products=[...new Set(items.map(q=>q.product))];let delivery=items.map(q=>q.delivery).filter(x=>x!==''&&x!=null);return `<tr><td><b>${esc(name)}</b></td><td>${items.length}</td><td>${products.map(p=>{const offer=items.filter(x=>x.product===p)[0];return offer?'<button type="button" class="ql-edit-link" data-ql-edit="'+esc(offer.id)+'">'+esc(p)+'</button>':esc(p)}).join(', ')}</td><td>${money(avg)}</td><td>${delivery.length?Math.min(...delivery)+'–'+Math.max(...delivery)+' days':'Not provided'}</td></tr>`}).join(''):`<tr><td colspan="5"><div class="table-empty"><div class="table-empty-icon">♙</div><b>No supplier records yet</b><span>Supplier names are created automatically when you add or import quotations.</span><button class="btn soft" onclick="showPage('upload')">Add the first quotation</button></div></td></tr>`;
 }
 function renderComparison(){
 let s=document.getElementById('compareSearch')?.value.toLowerCase()||'';
 let arr=quotes.filter(q=>(q.product+' '+q.supplier).toLowerCase().includes(s));
-document.getElementById('comparisonRows').innerHTML=arr.length?arr.map((q)=>`<tr><td><b>${esc(q.supplier)}</b></td><td>${esc(q.product)}</td><td>${q.quantity} ${esc(q.unit)}${q.packSize>1?' × '+q.packSize:''}</td><td>${money(q.price)}</td><td><b>${money(normalized(q))}</b><div class="small muted">per ${esc(unitLabel(q))}</div></td><td>${q.delivery!==''&&q.delivery!=null?q.delivery+' days':'—'}</td><td><span class="pill ${status(q)==='Best price'?'good':status(q)==='Higher price'?'bad':'blue'}">${status(q)}</span></td><td><button class="btn danger" style="padding:6px 9px" onclick="deleteQuote('${q.id}')">Delete</button></td></tr>`).join(''):`<tr><td colspan="8"><div class="table-empty"><div class="table-empty-icon">⇄</div><b>No quotations to compare yet</b><span>Add at least one supplier offer. Add the same product from multiple suppliers to make a useful price comparison.</span><button class="btn soft" onclick="showPage('upload')">＋ Add supplier quotation</button></div></td></tr>`;
+document.getElementById('comparisonRows').innerHTML=arr.length?arr.map((q)=>`<tr data-ql-id="${q.id}"><td><b>${esc(q.supplier)}</b></td><td>${esc(q.product)}</td><td>${q.quantity} ${esc(q.unit)}${q.packSize>1?' × '+q.packSize:''}</td><td>${money(q.price)}</td><td><b>${money(normalized(q))}</b><div class="small muted">per ${esc(unitLabel(q))}</div></td><td>${q.delivery!==''&&q.delivery!=null?q.delivery+' days':'—'}</td><td><span class="pill ${status(q)==='Best price'?'good':status(q)==='Higher price'?'bad':'blue'}">${status(q)}</span></td><td><button class="btn danger" style="padding:6px 9px" onclick="deleteQuote('${q.id}')">Delete</button></td></tr>`).join(''):`<tr><td colspan="8"><div class="table-empty"><div class="table-empty-icon">⇄</div><b>No quotations to compare yet</b><span>Add at least one supplier offer. Add the same product from multiple suppliers to make a useful price comparison.</span><button class="btn soft" onclick="showPage('upload')">＋ Add supplier quotation</button></div></td></tr>`;
 }
 function renderAnalysis(){
 let products=[...new Set(quotes.map(q=>q.product))],sel=document.getElementById('analysisProduct'),previous=sel.value,empty=document.getElementById('analysisChartEmpty'),canvas=document.getElementById('analysisChart');
@@ -4156,6 +4156,286 @@ if(currentLanguage==='ar') applyLanguage('ar');
   window.qlReloadProfile = loadProfile;
 })();
 
+</script>
+<script>
+/* QuoteLens: edit an existing offer.
+ *
+ * Every place that lists offers gets an edit action that opens the same manual-entry form on the
+ * Upload page, filled with that offer's values. Submitting there updates the stored record instead
+ * of adding a new one, then re-renders, which re-runs the analysis and the ranking.
+ */
+(function () {
+  'use strict';
+
+  var editingId = null;
+  var originalButtonHtml = '';
+  var headingNode = null;
+  var headingHtml = '';
+  var formMessage = '';
+
+  function t(en, ar) {
+    var arabic = document.body && document.body.classList.contains('rtl');
+    return arabic ? ar : en;
+  }
+  function el(id) { return document.getElementById(id); }
+  function quoteIndex(id) {
+    for (var i = 0; i < quotes.length; i += 1) {
+      if (String(quotes[i].id) === String(id)) return i;
+    }
+    return -1;
+  }
+
+  function styleOnce() {
+    if (el('qlEditStyle')) return;
+    var style = document.createElement('style');
+    style.id = 'qlEditStyle';
+    style.textContent =
+      '.ql-edit{font:700 12px/1 Inter,system-ui,Arial,sans-serif;color:var(--blue);background:transparent;'
+      + 'border:1px solid transparent;border-radius:8px;padding:6px 8px;cursor:pointer;white-space:nowrap}'
+      + '.ql-edit:hover{background:rgba(65,105,232,.10);border-color:rgba(65,105,232,.25)}'
+      + '.ql-edit:active{transform:translateY(1px)}'
+      + '.ql-edit-link{font:inherit;color:var(--blue);background:transparent;border:0;padding:0;margin:0 4px 0 0;'
+      + 'cursor:pointer;text-align:start;text-decoration:underline;text-underline-offset:2px}'
+      + '.ql-edit-link:hover{color:var(--navy)}'
+      + 'body.dark .ql-edit-link:hover{color:#cfe0ff}'
+      + '.ql-edit-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;'
+      + 'border:1px solid rgba(65,105,232,.35);background:rgba(65,105,232,.08);border-radius:12px}'
+      + '.ql-edit-bar b{font-size:13px}'
+      + '.ql-edit-bar .ql-edit-bar-text{font-size:12px;color:var(--muted)}'
+      + 'body.dark .ql-edit-bar{background:rgba(120,160,255,.12);border-color:rgba(120,160,255,.4)}';
+    document.head.appendChild(style);
+  }
+
+  // ---- buttons in the lists ---------------------------------------------------------
+  function editButton(id) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ql-edit';
+    button.setAttribute('data-ql-edit', String(id));
+    button.textContent = t('Edit', 'تعديل');
+    return button;
+  }
+
+  function decorateRecent() {
+    var body = el('recentRows');
+    if (!body) return;
+    Array.prototype.forEach.call(body.querySelectorAll('tr[data-ql-id]'), function (row) {
+      var existing = row.querySelector('[data-ql-edit]');
+      if (existing) { existing.textContent = t('Edit', 'تعديل'); return; }
+      // The dashboard table is wide on a phone, so the action sits with the supplier name where
+      // it stays visible without scrolling the table sideways.
+      var cell = row.firstElementChild;
+      if (!cell) return;
+      var button = editButton(row.getAttribute('data-ql-id'));
+      button.style.marginInlineStart = '8px';
+      cell.appendChild(button);
+    });
+  }
+
+  function decorateComparison() {
+    var body = el('comparisonRows');
+    if (!body) return;
+    Array.prototype.forEach.call(body.querySelectorAll('tr[data-ql-id]'), function (row) {
+      var existing = row.querySelector('[data-ql-edit]');
+      if (existing) { existing.textContent = t('Edit', 'تعديل'); return; }
+      var cell = row.lastElementChild;
+      if (!cell) return;
+      cell.insertBefore(editButton(row.getAttribute('data-ql-id')), cell.firstChild);
+    });
+  }
+
+  function decorate() {
+    styleOnce();
+    decorateRecent();
+    decorateComparison();
+  }
+
+  // ---- the edit form ----------------------------------------------------------------
+  function bar() {
+    var form = el('quoteForm');
+    if (!form) return null;
+    var existing = el('qlEditBar');
+    if (existing) return existing;
+    var node = document.createElement('div');
+    node.id = 'qlEditBar';
+    node.className = 'ql-edit-bar';
+    node.style.display = 'none';
+    node.innerHTML = '<b></b><span class="ql-edit-bar-text"></span>';
+    var cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn soft';
+    cancel.style.padding = '6px 10px';
+    cancel.id = 'qlEditCancel';
+    cancel.textContent = t('Cancel', 'إلغاء');
+    cancel.addEventListener('click', function () { stopEditing(true); });
+    node.appendChild(cancel);
+    form.parentNode.insertBefore(node, form);
+    return node;
+  }
+
+  function submitButton() {
+    var form = el('quoteForm');
+    return form ? form.querySelector('button[type="submit"]') : null;
+  }
+
+  function setEditingUi(on, quote) {
+    var node = bar();
+    var button = submitButton();
+    if (button) {
+      if (!originalButtonHtml) originalButtonHtml = button.innerHTML;
+      button.innerHTML = on ? t('Save changes', 'حفظ التعديلات') : originalButtonHtml;
+    }
+    if (node) {
+      node.style.display = on ? 'flex' : 'none';
+      if (on && quote) {
+        node.querySelector('b').textContent = t('Editing this offer', 'تعديل هذا العرض');
+        node.querySelector('.ql-edit-bar-text').textContent = quote.supplier + ' · ' + quote.product;
+      }
+    }
+    if (headingNode) {
+      if (!headingHtml) headingHtml = headingNode.textContent;
+      headingNode.textContent = on ? t('Edit this offer', 'تعديل هذا العرض') : headingHtml;
+    }
+    var cancel = el('qlEditCancel');
+    if (cancel) cancel.textContent = t('Cancel', 'إلغاء');
+  }
+
+  function fillForm(quote) {
+    var form = el('quoteForm');
+    if (!form) return;
+    var set = function (name, value) {
+      if (form.elements[name]) form.elements[name].value = value;
+    };
+    set('supplier', quote.supplier || '');
+    set('product', quote.product || '');
+    set('quantity', quote.quantity == null ? '' : quote.quantity);
+    set('unit', quote.unit || 'piece');
+    set('packSize', quote.packSize && Number(quote.packSize) > 1 ? quote.packSize : '');
+    set('price', quote.price == null ? '' : quote.price);
+    set('delivery', quote.delivery === '' || quote.delivery == null ? '' : quote.delivery);
+    set('paymentTerms', quote.paymentTerms || 'net30');
+    set('specificationMatch', quote.specificationMatch === false ? 'false' : 'true');
+    set('notes', quote.notes || '');
+  }
+
+  function manualHeading() {
+    var form = el('quoteForm');
+    if (!form || !form.closest) return null;
+    var card = form.closest('.card');
+    var head = card ? card.previousElementSibling : null;
+    return head ? head.querySelector('h2') : null;
+  }
+
+  function startEditing(id) {
+    var index = quoteIndex(id);
+    if (index < 0) return;
+    var quote = quotes[index];
+    editingId = String(quote.id);
+    if (!headingNode) headingNode = manualHeading();
+    if (typeof showPage === 'function') showPage('upload');
+    fillForm(quote);
+    setEditingUi(true, quote);
+    var msg = el('formMsg');
+    if (msg) { formMessage = msg.textContent; msg.textContent = ''; msg.className = 'small muted'; }
+    var form = el('quoteForm');
+    if (form) {
+      setTimeout(function () {
+        try { form.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { form.scrollIntoView(); }
+        if (form.elements.supplier) form.elements.supplier.focus({ preventScroll: true });
+      }, 120);
+    }
+  }
+
+  function stopEditing(reset) {
+    editingId = null;
+    setEditingUi(false, null);
+    var form = el('quoteForm');
+    if (form && reset) {
+      form.reset();
+      var msg = el('formMsg');
+      if (msg) { msg.textContent = formMessage || ''; msg.className = 'small muted'; }
+    }
+  }
+
+  function applyEdit() {
+    var index = quoteIndex(editingId);
+    if (index < 0) { stopEditing(true); return; }
+    var form = el('quoteForm');
+    var msg = el('formMsg');
+    if (!form) return;
+    var data = new FormData(form);
+    var supplier = String(data.get('supplier') || '').trim();
+    var product = String(data.get('product') || '').trim();
+    var quantity = Number(data.get('quantity'));
+    var price = Number(data.get('price'));
+    if (!supplier || !product || !(quantity > 0) || !(price > 0)) {
+      if (msg) { msg.textContent = t('Please enter valid supplier, product, quantity and price.', 'أدخل موردًا ومنتجًا وكمية وسعرًا صحيحة.'); msg.className = 'small'; }
+      return;
+    }
+    var updated = Object.assign({}, quotes[index], {
+      supplier: supplier,
+      product: product,
+      quantity: quantity,
+      unit: data.get('unit') || quotes[index].unit,
+      packSize: Number(data.get('packSize')) || 1,
+      price: price,
+      delivery: data.get('delivery') === '' ? '' : Number(data.get('delivery')),
+      paymentTerms: data.get('paymentTerms') || 'net30',
+      specificationMatch: data.get('specificationMatch') !== 'false',
+      notes: String(data.get('notes') || ''),
+    });
+    quotes[index] = updated;
+    if (typeof save === 'function') save();
+    if (typeof render === 'function') render();
+    stopEditing(true);
+    var box = el('formMsg');
+    if (box) {
+      box.textContent = t('Changes saved. The ranking now uses the updated offer.', 'تم حفظ التعديلات. الترتيب أصبح يعتمد على العرض المحدَّث.');
+      box.className = 'small success';
+    }
+  }
+
+  // The page's own submit listener was registered before this one, so intercept the submit on the
+  // way down and stop it there: an edit must update the record, never add a second one.
+  document.addEventListener('submit', function (event) {
+    if (!editingId || !event.target || event.target.id !== 'quoteForm') return;
+    event.preventDefault();
+    event.stopPropagation();
+    applyEdit();
+  }, true);
+
+  document.addEventListener('click', function (event) {
+    var button = event.target && event.target.closest ? event.target.closest('[data-ql-edit]') : null;
+    if (!button) return;
+    event.preventDefault();
+    startEditing(button.getAttribute('data-ql-edit'));
+  }, true);
+
+  if (window.MutationObserver) {
+    var pending = null;
+    var observer = new MutationObserver(function (records) {
+      for (var i = 0; i < records.length; i += 1) {
+        var target = records[i].target;
+        if (!target) continue;
+        var id = target.id || (target.parentNode && target.parentNode.id);
+        if (id === 'recentRows' || id === 'comparisonRows') {
+          if (pending) return;
+          pending = setTimeout(function () { pending = null; decorate(); }, 30);
+          return;
+        }
+      }
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  document.addEventListener('click', function () { setTimeout(decorate, 40); }, true);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', decorate);
+  else decorate();
+  setTimeout(decorate, 600);
+  setTimeout(decorate, 2000);
+
+  window.qlEditQuote = startEditing;
+})();
 </script>
 <script>
 /* QuoteLens: full Arabic coverage.
