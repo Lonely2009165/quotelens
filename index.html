@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="765248bf440e"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="de14c3cbd5fd"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -906,6 +906,8 @@ body.dark .profile-msg.err{color:#f2a3b1}
 /* A real picture replaces the letter everywhere the avatar appears: the letter stays in the
    element (the app writes it there) but is made invisible, so a later re-render cannot
    cover the photo up. */
+/* The header picture is a link to the profile page now, so it looks like one. */
+.user .avatar{cursor:pointer}
 .ql-photo{color:transparent!important;background-size:cover!important;background-position:center!important;
   background-repeat:no-repeat!important;text-shadow:none!important}
 .profile-edit{display:none}
@@ -1005,6 +1007,7 @@ body.dark .profile-danger{border-color:#5a2b33}
     <div class="profile-actions">
       <button class="btn soft" id="profileChangePassword" type="button">Change password</button>
       <button class="btn ghost" id="profileSignOut" type="button">Sign out</button>
+      <button class="btn ghost" id="profileLock" type="button">Lock workspace</button>
     </div>
     <div class="profile-grid" id="profileLocalPw" style="display:none">
       <div class="field">
@@ -3018,6 +3021,30 @@ if(currentLanguage==='ar') applyLanguage('ar');
     }, 1200);
   }
 
+  // One tap on the header picture opens the profile page. Capture phase, so the app's own
+  // dropdown handler never runs and no menu opens over it.
+  var headerAvatar = document.querySelector('.user .avatar') || document.querySelector('.avatar');
+  if (headerAvatar) {
+    headerAvatar.setAttribute('role', 'button');
+    headerAvatar.setAttribute('tabindex', '0');
+    headerAvatar.setAttribute('aria-label', 'Open your profile');
+    headerAvatar.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      try { if (typeof togglePanel === 'function') togglePanel('accountMenu', false); } catch (err) {}
+      if (typeof showPage === 'function') showPage('profile');
+    }, true);
+    headerAvatar.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (typeof showPage === 'function') showPage('profile');
+      }
+    });
+  }
+  if (el('profileLock')) el('profileLock').addEventListener('click', function () {
+    try { if (typeof lockWorkspace === 'function') { lockWorkspace(); return; } } catch (e) {}
+    if (window.qlShowLogin) window.qlShowLogin();
+  });
   if (el('profileEditBtn')) el('profileEditBtn').addEventListener('click', openEdit);
   if (el('profileCreateAccount')) el('profileCreateAccount').addEventListener('click', function () {
     if (window.qlShowSignup) window.qlShowSignup();
