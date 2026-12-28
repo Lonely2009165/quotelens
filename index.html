@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="25820fd7e37c"><meta name="ql-built" content="2026-12-28T13:54:27Z"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>
+<head><meta name="ql-build" content="0b6b0c8c1a21"><meta name="ql-built" content="2026-12-28T14:00:53Z"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>
 /* One fixed link. The HTML is served with a short max-age by the host, so a browser can hold an
  * older copy; this check asks for the current file without the cache and, when the build id has
  * moved on, reloads through a one-time cache-busting query that is stripped from the address bar
@@ -2998,7 +2998,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
         host.insertBefore(note, msg);
       }
       if (isUser) {
-        if (msg && /Generate a code|أنشئ رمزًا/i.test(msg.textContent || '')) msg.textContent = '';
+        if (msg) { msg.textContent = ''; msg.style.display = 'none'; }
         note.style.display = '';
         note.textContent = isArabic()
           ? 'صلاحيتك مستخدم: تقدر تشتغل على عروض الأسعار، لكن دعوة الزملاء وتعديل بيانات الشركة للمالك والأدمن.'
