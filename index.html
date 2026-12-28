@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="0a37a1690d76"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<head><meta name="ql-build" content="de8d8d606ce4"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
@@ -632,6 +632,14 @@ body.dark .ql-auth-eye{color:#8fb0ff}
 .ql-auth-outline{margin-top:8px;border:2px solid #ffffffb0;background:transparent;color:#fff;border-radius:12px;
   padding:12px 30px;font-weight:800;letter-spacing:.3px;cursor:pointer;transition:.2s}
 .ql-auth-outline:hover{background:#ffffff1f;border-color:#fff}
+/* Only the half the user can actually see should take taps: the hidden panel and form sit on
+   top of the visible ones and used to swallow the Create Account / Sign In presses. */
+.ql-auth-panel{pointer-events:none}
+.ql-auth-card:not(.is-create) .ql-panel-right{pointer-events:auto}
+.ql-auth-card.is-create .ql-panel-left{pointer-events:auto}
+.ql-auth-form{pointer-events:none}
+.ql-auth-card:not(.is-create) .ql-auth-signin{pointer-events:auto}
+.ql-auth-card.is-create .ql-auth-signup{pointer-events:auto}
 .ql-auth-head{position:absolute;top:0;inset-inline:0;z-index:40;display:flex;align-items:center;justify-content:space-between;
   gap:14px;padding:16px 20px}
 .ql-auth-lang{flex:0 0 auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--ink);
