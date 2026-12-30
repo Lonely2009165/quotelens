@@ -30,8 +30,36 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+/* The spreadsheet reader and the chart library are only needed once someone imports a
+ * workbook, exports one, or draws a chart. Loading them up front blocked the first paint
+ * for about a megabyte of code nobody had asked for yet, so they load on first use. */
+(function () {
+  var loading = {};
+  function load(url, key) {
+    if (loading[key]) return loading[key];
+    loading[key] = new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = url;
+      s.onload = function () { resolve(true); };
+      s.onerror = function () { resolve(false); };
+      document.head.appendChild(s);
+    });
+    return loading[key];
+  }
+  window.qlEnsureXLSX = function () {
+    if (window.XLSX) return Promise.resolve(true);
+    return load('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'xlsx');
+  };
+  window.qlEnsureChart = function () {
+    if (window.Chart) return Promise.resolve(true);
+    return load('https://cdn.jsdelivr.net/npm/chart.js', 'chart').then(function (ok) {
+      if (ok) { try { if (typeof render === 'function') render(); } catch (e) {} }
+      return ok;
+    });
+  };
+})();
+</script>
 <style>
 :root{--navy:#14243d;--blue:#3567e8;--ink:#17243a;--muted:#718096;--line:#e8edf5;--bg:#f4f7fc;--mint:#e8f7f1}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,Arial,sans-serif}
@@ -982,7 +1010,7 @@ body.dark .profile-danger{border-color:#5a2b33}
         <b id="profileName">Not signed in</b>
         <span id="profileEmail">Sign in to keep a profile</span>
         <div class="profile-role-line">
-          <span class="pill blue" id="profileRole">GUEST</span>
+          <span class="pill blue" id="profileRole" style="display:none">GUEST</span>
           <span class="profile-company" id="profileCompany"></span>
           <button class="btn soft" id="profileCreateWorkspace" type="button" style="display:none">Create workspace</button>
         </div>
@@ -1093,6 +1121,8 @@ body.dark .profile-danger{border-color:#5a2b33}
 <section class="page" id="settings"><div class="grid two"><div class="card"><h3>Workspace settings</h3><p class="small">Personalize your workspace and account.</p><div class="field" style="margin-top:16px"><label>Company / workspace name</label><input id="companyNameInput" class="control" placeholder="e.g. Nile Manufacturing"></div><div class="field" style="margin-top:12px"><label>Workspace / manager name</label><input id="managerInput" class="control" placeholder="Procurement Manager"></div><button id="saveSettings" class="btn" style="margin-top:12px">Save settings</button><p id="settingsMsg" class="small"></p><div class="section-head"><h2>Appearance</h2></div><p class="small">Choose the theme that works best for you.</p><button class="btn soft" id="settingsThemeToggle">☾ Switch light / dark mode</button></div><div class="card"><h3>Data management</h3><p class="small">Your quotations are saved with your account and come back when you sign in again on another device.</p><p class="small">Clearing removes the quotations from this account. Your account and profile stay as they are.</p><button id="clearData" class="btn danger" style="margin-top:14px">Clear all saved quotations</button></div></div><div class="card" id="firebaseCard" style="margin-top:17px;display:none"><div class="row"><div><h3>Firebase connection</h3><p class="small">Connect this workspace to Firebase to share it across devices. Accounts, sign-in and passwords live on the profile page.</p></div><span class="pill warn" id="firebaseBadge">NOT CONNECTED</span></div><div class="auth-status" id="firebaseStatus">Firebase is not configured. Local workspace mode is active.</div><div class="field"><label>Firebase Web App configuration (JSON)</label><textarea id="firebaseConfig" class="control" rows="5" placeholder='Paste your Firebase web app config JSON here'></textarea></div><button class="btn" id="connectFirebase" style="margin-top:10px">Connect Firebase</button><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><div id="legacyAuth" style="display:none"><div class="firebase-grid"><div class="field wide"><label>Company name (required when creating a new company account)</label><input id="authCompanyName" class="control" placeholder="Company legal or trading name"></div><div class="field"><label>Email address</label><input id="authEmail" class="control" type="email" placeholder="name@company.com" autocomplete="username"></div><div class="field"><label>Password</label><input id="authPassword" class="control" type="password" placeholder="Password" autocomplete="current-password"></div><div><button class="btn" id="signInBtn">Sign in</button> <button class="btn soft" id="createAccountBtn">Create account</button></div><div><button class="btn ghost" id="signOutBtn">Sign out</button> <button class="btn ghost" id="togglePasswordBtn" type="button">Show password</button></div><div class="field"><label>New password <small>(password reset only)</small></label><input id="authNewPassword" class="control" type="password" placeholder="New password" autocomplete="new-password"></div><div class="field"><label>Recovery code <small>(password reset only)</small></label><input id="authRecoveryCode" class="control" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div><button class="btn ghost" id="resetPasswordBtn" type="button">Reset password</button></div><p class="small muted" id="recoveryHint">A recovery code is shown once when an account is created here. Save it: it is the only way back in if the password is lost.</p></div></div><p class="small muted" id="authMessage">Connect Firebase, then create the first company owner account. Additional employee invitations require the secure Cloud Functions workflow included in this ZIP.</p><div class="auth-status" id="cloudDataStatus">Cloud database: not connected. Local browser storage is active.</div><p class="small muted">Account security note: locking this workspace is a local screen lock. Disabling or deleting a Firebase user account requires authorized administrator permissions and is not performed from this page.</p></div><div class="card" style="margin-top:17px"><h3>Analysis engine</h3><p class="small">Every figure comes from a deterministic operations-research model: mandatory requirement rules, min-max normalisation, weighted multi-criteria scoring, sensitivity analysis and an integer purchase-quantity model. Firebase Authentication manages sign-in and Cloud Firestore stores each company workspace after setup; no AI model, no machine learning and no external price feed are involved.</p><div class="notice" style="margin-top:13px">Connection status: <b>Local quotation storage.</b> This version does not claim to use live supplier, competitor or market data.</div></div></section><section class="page" id="team"><div class="page-intro"><div><span class="step-label">COMPANY TEAM</span><h2>Who works with you.</h2><p>Invite teammates to this company workspace, and see everyone who is already in it.</p></div></div><div class="card" style="margin-top:17px"><h3>Company team access</h3><p class="small">The company owner can generate a one-time invitation code for a teammate. The teammate signs in with their own email, then redeems the code to join this company workspace.</p><div class="firebase-grid" style="margin-top:14px"><div class="field"><label>Teammate email</label><input id="inviteEmail" class="control" type="email" placeholder="colleague@company.com"></div><div class="field"><label>Invitation code</label><input id="inviteCode" class="control" placeholder="Paste invitation code"></div><div><button class="btn" id="createInviteBtn">Generate invite</button></div><div><button class="btn soft" id="redeemInviteBtn">Join company</button></div></div><p class="small muted" id="teamMessage">Invitation actions require the included Firebase Cloud Functions to be deployed.</p></div></section>
 <div class="footer"><strong>QuoteLens</strong> · Smart Procurement Intelligence<br><span>Clear comparisons. Confident decisions.</span><br>© 2026 QuoteLens. All rights reserved.</div>
 </main></div><div class="lock-overlay" id="lockOverlay"><div class="lock-card"><div class="brand-mark">QL</div><h2>Workspace locked</h2><p class="small muted">Enter your account password to unlock this workspace.</p><input id="unlockPassword" class="control" type="password" placeholder="Account password"><button class="btn" id="unlockBtn" style="width:100%;margin-top:12px">Unlock workspace</button><p class="small" id="lockMessage"></p><p class="small muted">If you are using local mode, unlock returns to the workspace.</p></div></div>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.gstatic.com">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -1492,17 +1522,17 @@ if(analysisChart)analysisChart.destroy();
 if(window.Chart)analysisChart=new Chart(canvas,{type:'bar',data:{labels:list.map(q=>q.supplier),datasets:[{label:'Normalized unit cost (EGP)',data:list.map(normalized),backgroundColor:list.map(q=>q.id===best.id?'#20a69a':'#7e9bea'),borderRadius:9,barThickness:34}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+money(c.raw)+' / unit'}}},scales:{y:{beginAtZero:true,grid:{color:'rgba(130,145,170,.13)'}},x:{grid:{display:false}}}}});
 }
 function renderReport(){let best=quotes.length?quotes.reduce((a,b)=>normalized(a)<=normalized(b)?a:b):null;document.getElementById('reportSummary').innerHTML=`<b>Total quotations:</b> ${quotes.length}<br><b>Unique suppliers:</b> ${new Set(quotes.map(q=>q.supplier)).size}<br><b>Products:</b> ${new Set(quotes.map(q=>q.product)).size}<br><b>Lowest recorded unit cost:</b> ${best?money(normalized(best))+' — '+esc(best.supplier)+' ('+esc(best.product)+')':'No data yet'}`;}
-function renderMiniChart(){const canvas=document.getElementById('miniChart'),empty=document.getElementById('miniChartEmpty');if(!canvas)return;let names=[...new Set(quotes.map(q=>q.supplier))].slice(0,7),values=names.map(n=>{let a=quotes.filter(q=>q.supplier===n);return a.reduce((sum,q)=>sum+normalized(q),0)/a.length});if(miniChart){miniChart.destroy();miniChart=null}if(!names.length){canvas.style.display='none';if(empty)empty.style.display='flex';return}canvas.style.display='block';if(empty)empty.style.display='none';if(!window.Chart)return;miniChart=new Chart(canvas,{type:'bar',data:{labels:names,datasets:[{label:'Average unit cost (EGP)',data:values,backgroundColor:['#315fe8','#20a69a','#f2b84b','#7b91d8','#63b8ac','#9a8ce0','#d58b75'],borderRadius:8,barThickness:19}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+money(c.raw)+' average unit cost'}}},scales:{x:{beginAtZero:true,grid:{color:'rgba(130,145,170,.13)'}},y:{grid:{display:false}}}}})}
+function renderMiniChart(){const canvas=document.getElementById('miniChart'),empty=document.getElementById('miniChartEmpty');if(!canvas)return;let names=[...new Set(quotes.map(q=>q.supplier))].slice(0,7),values=names.map(n=>{let a=quotes.filter(q=>q.supplier===n);return a.reduce((sum,q)=>sum+normalized(q),0)/a.length});if(miniChart){miniChart.destroy();miniChart=null}if(!names.length){canvas.style.display='none';if(empty)empty.style.display='flex';return}canvas.style.display='block';if(empty)empty.style.display='none';if(!window.Chart){if(window.qlEnsureChart)window.qlEnsureChart();return}miniChart=new Chart(canvas,{type:'bar',data:{labels:names,datasets:[{label:'Average unit cost (EGP)',data:values,backgroundColor:['#315fe8','#20a69a','#f2b84b','#7b91d8','#63b8ac','#9a8ce0','#d58b75'],borderRadius:8,barThickness:19}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+money(c.raw)+' average unit cost'}}},scales:{x:{beginAtZero:true,grid:{color:'rgba(130,145,170,.13)'}},y:{grid:{display:false}}}}})}
 function deleteQuote(id){if(!confirm('Delete this quotation?'))return;quotes=quotes.filter(q=>q.id!==id);save();render()}
 document.getElementById('quoteForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target),q={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),supplier:String(f.get('supplier')).trim(),product:String(f.get('product')).trim(),quantity:Number(f.get('quantity')),unit:f.get('unit'),packSize:Number(f.get('packSize'))||1,price:Number(f.get('price')),delivery:f.get('delivery')===''?'':Number(f.get('delivery')),paymentTerms:f.get('paymentTerms')||'net30',specificationMatch:f.get('specificationMatch')!=='false',notes:String(f.get('notes')||'')};if(!q.supplier||!q.product||q.quantity<=0||q.price<=0){document.getElementById('formMsg').textContent='Please enter valid supplier, product, quantity and price.';return}quotes.push(q);save();e.target.reset();document.getElementById('formMsg').textContent='Quotation saved in this browser.';render()});
 const uploadDrop=document.querySelector('.upload-drop');['dragenter','dragover'].forEach(ev=>uploadDrop.addEventListener(ev,e=>{e.preventDefault();uploadDrop.classList.add('dragging')}));['dragleave','drop'].forEach(ev=>uploadDrop.addEventListener(ev,e=>{e.preventDefault();uploadDrop.classList.remove('dragging')}));uploadDrop.addEventListener('drop',e=>{const f=e.dataTransfer.files?.[0];if(f){const input=document.getElementById('fileInput');const dt=new DataTransfer();dt.items.add(f);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))}});
-document.getElementById('fileInput').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;let msg=document.getElementById('importMsg');try{let rows;if(file.name.toLowerCase().endsWith('.csv')){let text=await file.text();rows=parseCSV(text)}else{if(!window.XLSX)throw Error('Excel library could not load. Check your internet connection.');let wb=XLSX.read(await file.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''})}let added=0,skipped=0;rows.forEach(r=>{let o={};Object.keys(r).forEach(k=>o[k.toLowerCase().trim().replace(/[_-]/g,' ')]=r[k]);let get=(...keys)=>{for(let k of keys)if(o[k]!==undefined&&o[k]!=='')return o[k];return ''};let supplier=get('supplier','supplier name','vendor'),product=get('product','product name','item'),quantity=Number(get('quantity','qty')),price=Number(get('total price','price','amount')),unit=String(get('unit','measurement unit')||'piece').toLowerCase().trim(),packSize=Number(get('pack size','units per pack'))||1,delivery=get('delivery days'),paymentTerms=String(get('payment terms','payment')||'net30').toLowerCase().replace(/[^a-z0-9]/g,''),specMatch=get('specification match','specification');if(supplier&&product&&quantity>0&&price>0){if(!['piece','box','carton','kg','g','liter','ml','meter','cm'].includes(unit))unit='piece';quotes.push({id:String(Date.now()+Math.random()),supplier:String(supplier).trim(),product:String(product).trim(),quantity,unit,packSize,price,delivery:delivery===''?'':Number(delivery),paymentTerms:['advance','net30','net60'].includes(paymentTerms)?paymentTerms:'net30',specificationMatch:!(/^(false|no|0)$/i.test(String(specMatch))),notes:String(get('notes')||'')});added++}else skipped++});save();render();msg.textContent=`Imported ${added} quotation(s). ${skipped?skipped+' row(s) skipped because required fields were missing or invalid.':''}`;msg.className='small success';}catch(err){msg.textContent='Import failed: '+err.message;msg.className='small';}e.target.value=''});
+document.getElementById('fileInput').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;let msg=document.getElementById('importMsg');try{let rows;if(file.name.toLowerCase().endsWith('.csv')){let text=await file.text();rows=parseCSV(text)}else{if(!window.XLSX){await window.qlEnsureXLSX();if(!window.XLSX)throw Error('Excel library could not load. Check your internet connection.');}let wb=XLSX.read(await file.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''})}let added=0,skipped=0;rows.forEach(r=>{let o={};Object.keys(r).forEach(k=>o[k.toLowerCase().trim().replace(/[_-]/g,' ')]=r[k]);let get=(...keys)=>{for(let k of keys)if(o[k]!==undefined&&o[k]!=='')return o[k];return ''};let supplier=get('supplier','supplier name','vendor'),product=get('product','product name','item'),quantity=Number(get('quantity','qty')),price=Number(get('total price','price','amount')),unit=String(get('unit','measurement unit')||'piece').toLowerCase().trim(),packSize=Number(get('pack size','units per pack'))||1,delivery=get('delivery days'),paymentTerms=String(get('payment terms','payment')||'net30').toLowerCase().replace(/[^a-z0-9]/g,''),specMatch=get('specification match','specification');if(supplier&&product&&quantity>0&&price>0){if(!['piece','box','carton','kg','g','liter','ml','meter','cm'].includes(unit))unit='piece';quotes.push({id:String(Date.now()+Math.random()),supplier:String(supplier).trim(),product:String(product).trim(),quantity,unit,packSize,price,delivery:delivery===''?'':Number(delivery),paymentTerms:['advance','net30','net60'].includes(paymentTerms)?paymentTerms:'net30',specificationMatch:!(/^(false|no|0)$/i.test(String(specMatch))),notes:String(get('notes')||'')});added++}else skipped++});save();render();msg.textContent=`Imported ${added} quotation(s). ${skipped?skipped+' row(s) skipped because required fields were missing or invalid.':''}`;msg.className='small success';}catch(err){msg.textContent='Import failed: '+err.message;msg.className='small';}e.target.value=''});
 function parseCSV(text){let lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());if(!lines.length)return [];let parse=line=>{let out=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'&&line[i+1]==='"'&&q){v+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){out.push(v);v=''}else v+=c}out.push(v);return out};let h=parse(lines.shift()).map(x=>x.trim());return lines.map(line=>{let a=parse(line),o={};h.forEach((k,i)=>o[k]=a[i]??'');return o})}
 function download(name,content,type){let blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
 function exportRows(){return [['Supplier','Product','Quantity','Unit','Pack size','Total price EGP','Normalized unit cost EGP','Normalized unit','Delivery days','Notes'],...quotes.map(q=>[q.supplier,q.product,q.quantity,q.unit,q.packSize,q.price,normalized(q),unitLabel(q),q.delivery,q.notes])]}
 document.getElementById('exportCsv').onclick=()=>download('QuoteLens_Report.csv','\uFEFF'+exportRows().map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv;charset=utf-8');
-document.getElementById('exportExcel').onclick=()=>{if(!window.XLSX){alert('Excel export library needs an internet connection. Use CSV export instead.');return}let ws=XLSX.utils.aoa_to_sheet(exportRows()),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Quotations');XLSX.writeFile(wb,'QuoteLens_Report.xlsx')};
+document.getElementById('exportExcel').onclick=async()=>{if(!window.XLSX&&!(await window.qlEnsureXLSX())){alert('Excel export library needs an internet connection. Use CSV export instead.');return}let ws=XLSX.utils.aoa_to_sheet(exportRows()),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Quotations');XLSX.writeFile(wb,'QuoteLens_Report.xlsx')};
 document.getElementById('compareSearch').addEventListener('input',renderComparison);
 document.getElementById('supplierSearch').addEventListener('input',renderSuppliers);
 document.getElementById('analysisProduct').addEventListener('change',renderAnalysis);
@@ -2125,7 +2155,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   function firestoreUnusable(reason) {
     try { firebaseReady = false; } catch (e) {}
     try { db = null; } catch (e) {}
-    try { if (window.firebase && firebase.auth().currentUser) firebase.auth().signOut(); } catch (e) {}
+    // A failed health check must never throw the user out of a working account.
     if (el('firebaseStatus')) el('firebaseStatus').textContent = reason;
     if (el('firebaseBadge')) { el('firebaseBadge').textContent = 'AUTH ONLY'; el('firebaseBadge').className = 'pill warn'; }
     if (el('cloudDataStatus')) el('cloudDataStatus').textContent = 'Cloud database: not available yet. Browser storage is active.';
@@ -2158,10 +2188,13 @@ if(currentLanguage==='ar') applyLanguage('ar');
     return Promise.resolve(firebaseSignIn && firebaseSignIn())
       .then(function () { return waitForCompany(3500); })
       .then(function (ok) {
-        if (ok) return null;
+        if (ok) { adoptBrowserData(el('authEmail') ? el('authEmail').value : ''); return null; }
         try { if (window.firebase && firebase.auth().currentUser) { keepAccountNoLocalCopy(); return null; } } catch (e) {}
         var am = el('authMessage');
         var text = am ? (am.textContent || '') : '';
+        // An account that only ever lived in this browser has no Firebase user yet:
+        // it still signs in locally, with all of its quotations.
+        if (browserAccountExists(el('authEmail') ? el('authEmail').value : '')) return localSignIn();
         if (/credential|password|network|too many|no user record/i.test(text)) return null;
         firestoreUnusable(NO_DATABASE);
         return localSignIn();
@@ -2174,7 +2207,11 @@ if(currentLanguage==='ar') applyLanguage('ar');
     return Promise.resolve(firebaseCreate && firebaseCreate())
       .then(function () { return waitForCompany(3500); })
       .then(function (ok) {
-        if (ok) return null;
+        if (ok) { adoptBrowserData(el('authEmail') ? el('authEmail').value : ''); return null; }
+        var created = el('authMessage') ? (el('authMessage').textContent || '') : '';
+        if (/already in use|already-in-use|EMAIL_EXISTS/i.test(created)) {
+          return say('This email already has a cloud account. Sign in with it instead of creating another one.');
+        }
         try { if (window.firebase && firebase.auth().currentUser) { keepAccountNoLocalCopy(); return null; } } catch (e) {}
         // A real auth error (email already in use, weak password, network) is not a missing
         // database: never answer it by making a second, local account for the same email.
@@ -2185,6 +2222,54 @@ if(currentLanguage==='ar') applyLanguage('ar');
         return localCreate();
       });
   };
+
+  // A browser account created earlier on this device keeps its quotations under its own
+  // local user id. When the same email now becomes a cloud account, carry those quotations
+  // and the company name over so nothing the user already entered disappears.
+  function browserAccountExists(email) {
+    var wanted = String(email || '').trim().toLowerCase();
+    if (!wanted) return false;
+    var list = {};
+    try { list = JSON.parse(localStorage.getItem('ql:v1:auth:users') || '{}') || {}; } catch (e) { return false; }
+    return Object.keys(list).some(function (k) {
+      return String((list[k] || {}).email || '').toLowerCase() === wanted;
+    });
+  }
+  window.qlBrowserAccountExists = browserAccountExists;
+
+  function adoptBrowserData(email) {
+    var wanted = String(email || '').trim().toLowerCase();
+    if (!wanted) return false;
+    var list = {};
+    try { list = JSON.parse(localStorage.getItem('ql:v1:auth:users') || '{}') || {}; } catch (e) { return false; }
+    var match = null;
+    Object.keys(list).forEach(function (k) {
+      var rec = list[k] || {};
+      if (String(rec.email || '').toLowerCase() === wanted) match = rec;
+    });
+    if (!match || !match.userId) return false;
+    var moved = false;
+    ['quotelens_quotes_v2', 'ql_company_name'].forEach(function (base) {
+      var from = base + ':u:' + match.userId;
+      var value = null;
+      try { value = localStorage.getItem(from); } catch (e) { value = null; }
+      if (!value) return;
+      var target = base;
+      var existing = null;
+      try { existing = localStorage.getItem(target); } catch (e) { existing = null; }
+      if (existing && existing !== '[]' && existing !== '""') return; // never overwrite live data
+      try { localStorage.setItem(target, value); moved = true; } catch (e) {}
+    });
+    if (moved) {
+      try { quotes = loadQuotes(); } catch (e) {}
+      if (typeof render === 'function') { try { render(); } catch (e) {} }
+      if (el('companyNameInput') && !el('companyNameInput').value) {
+        try { el('companyNameInput').value = localStorage.getItem('ql_company_name') || ''; } catch (e) {}
+      }
+    }
+    return moved;
+  }
+  window.qlAdoptBrowserData = adoptBrowserData;
 
   function doSignOut() {
     if (signedIn()) {
@@ -2241,7 +2326,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
   };
 
   var excelButton = el('exportExcel');
-  if (excelButton) excelButton.onclick = function () {
+  if (excelButton) excelButton.onclick = async function () {
+    if (!window.XLSX) { await window.qlEnsureXLSX(); }
     if (!window.XLSX) {
       alert('The Excel library needs an internet connection. Use the CSV export instead.');
       return;
@@ -2295,11 +2381,26 @@ if(currentLanguage==='ar') applyLanguage('ar');
         settled = true;
         firestoreUnusable(NO_DATABASE);
       }, 9000);
-      db.collection('users').limit(1).get().then(function () {
+      // Ask for the signed-in user's own document. The published rules let a user read
+      // that one document and refuse everything else, so a permission error proves the
+      // database exists and is protecting the data. It is not a missing database.
+      var probe = null;
+      try {
+        var me = (window.firebase && firebase.auth && firebase.auth().currentUser) || null;
+        probe = me ? db.collection('users').doc(me.uid).get() : db.doc('settings/health').get();
+      } catch (e) { probe = null; }
+      if (!probe) { settled = true; clearTimeout(timer); return; }
+      probe.then(function () {
         settled = true; clearTimeout(timer);
-      }).catch(function () {
+        if (el('firebaseStatus')) el('firebaseStatus').textContent = 'Cloud workspace connected.';
+      }).catch(function (err) {
         if (settled) return;
         settled = true; clearTimeout(timer);
+        var code = String((err && (err.code || err.message)) || '');
+        if (/permission|insufficient|unauthorized|denied/i.test(code)) {
+          if (el('firebaseStatus')) el('firebaseStatus').textContent = 'Cloud workspace connected. Firestore rules are protecting the data.';
+          return;
+        }
         firestoreUnusable(NO_DATABASE);
       });
     }, 500);
@@ -4007,6 +4108,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
 
   function decideEntry() {
     if (cloudUser()) { setEntryChoice('account'); setGuestTab(false); hideRestoring(); return hideScreen(); }
+    // A browser account kept on this device is a session too: open the workspace for it
+    // instead of asking for the password again on every reload.
+    if (typeof QLAuth !== 'undefined' && QLAuth.current && QLAuth.current()) { setEntryChoice('account'); setGuestTab(false); hideRestoring(); return hideScreen(); }
     if (guestTab()) { hideRestoring(); return hideScreen(); }
     var cached = cachedAccount();
     if (cached) {
@@ -4184,6 +4288,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
       el('profileRole').textContent = role === 'owner' ? 'OWNER \u00b7 ADMINISTRATOR'
         : role === 'member' ? 'MEMBER'
         : 'GUEST';
+      el('profileRole').style.display = '';
     }
     if (el('profileCompany')) {
       el('profileCompany').textContent = cache.company ? 'Workspace: ' + cache.company
@@ -4194,7 +4299,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     }
     if (el('profileModeBadge')) {
       // One label only: a browser account already carries the GUEST pill under the name.
-      el('profileModeBadge').textContent = 'CLOUD ACCOUNT';
+      el('profileModeBadge').textContent = user ? 'CLOUD ACCOUNT' : 'BROWSER ACCOUNT';
       el('profileModeBadge').style.display = account ? '' : 'none';
     }
     if (el('profileEditBtn')) el('profileEditBtn').style.display = '';
@@ -4220,7 +4325,10 @@ if(currentLanguage==='ar') applyLanguage('ar');
       var local2 = session();
       var known = lastAccount();
       if ((local2 && local2.email) || known) {
-        cache = { name: (known && known.name) || '', email: (local2 && local2.email) || (known && known.email) || '', photo: '', role: 'owner', company: '' };
+        // The picture and the name a browser account saved live in this browser, next to the
+        // quotations. Reading them back here is what makes the change survive a reload.
+        var savedProfile = readLocalProfile();
+        cache = { name: (known && known.name) || savedProfile.name || '', email: (local2 && local2.email) || (known && known.email) || '', photo: savedProfile.photo || '', role: 'owner', company: '' };
         render();
         return Promise.resolve();
       }
