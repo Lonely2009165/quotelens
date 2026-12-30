@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="0b6b0c8c1a21"><meta name="ql-built" content="2026-12-28T14:00:53Z"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>
+<head><meta name="ql-build" content="f83da355a5ad"><meta name="ql-built" content="2026-12-30T18:41:03Z"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>
 /* One fixed link. The HTML is served with a short max-age by the host, so a browser can hold an
  * older copy; this check asks for the current file without the cache and, when the build id has
  * moved on, reloads through a one-time cache-busting query that is stripped from the address bar
@@ -31,32 +31,24 @@
 <title>QuoteLens | Smart Procurement</title>
 
 <script>
-/* The spreadsheet reader and the chart library are only needed once someone imports a
- * workbook, exports one, or draws a chart. Loading them up front blocked the first paint
- * for about a megabyte of code nobody had asked for yet, so they load on first use. */
+/* Chart.js is only needed once there is something to draw. Loading it up front
+ * delayed the first paint on a slow connection, so it loads on first use. */
 (function () {
-  var loading = {};
-  function load(url, key) {
-    if (loading[key]) return loading[key];
-    loading[key] = new Promise(function (resolve) {
+  var pending = null;
+  window.qlEnsureChart = function () {
+    if (window.Chart) return Promise.resolve(true);
+    if (pending) return pending;
+    pending = new Promise(function (resolve) {
       var s = document.createElement('script');
-      s.src = url;
+      s.src = 'https://cdn.jsdelivr.net/npm/chart.js';
       s.onload = function () { resolve(true); };
       s.onerror = function () { resolve(false); };
       document.head.appendChild(s);
-    });
-    return loading[key];
-  }
-  window.qlEnsureXLSX = function () {
-    if (window.XLSX) return Promise.resolve(true);
-    return load('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'xlsx');
-  };
-  window.qlEnsureChart = function () {
-    if (window.Chart) return Promise.resolve(true);
-    return load('https://cdn.jsdelivr.net/npm/chart.js', 'chart').then(function (ok) {
+    }).then(function (ok) {
       if (ok) { try { if (typeof render === 'function') render(); } catch (e) {} }
       return ok;
     });
+    return pending;
   };
 })();
 </script>
@@ -820,6 +812,11 @@ body.dark .ql-auth-brand small{color:var(--muted)}
         <span class="ql-auth-error" id="loginEmailError"></span>
       </div>
       <div class="ql-auth-field">
+        <label for="loginInviteCode" data-i18n="inviteCode">Invitation code (optional)</label>
+        <input id="loginInviteCode" type="text" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+        <span class="ql-auth-help" data-i18n="inviteHelp">Enter a code from your company to join its workspace.</span>
+      </div>
+      <div class="ql-auth-field">
         <label for="loginPasswordNew" data-i18n="password">Password</label>
         <div class="ql-auth-pass">
           <input id="loginPasswordNew" type="password" placeholder="At least 8 characters" autocomplete="new-password">
@@ -1010,7 +1007,7 @@ body.dark .profile-danger{border-color:#5a2b33}
         <b id="profileName">Not signed in</b>
         <span id="profileEmail">Sign in to keep a profile</span>
         <div class="profile-role-line">
-          <span class="pill blue" id="profileRole" style="display:none">GUEST</span>
+          <span class="pill blue" id="profileRole">GUEST</span>
           <span class="profile-company" id="profileCompany"></span>
           <button class="btn soft" id="profileCreateWorkspace" type="button" style="display:none">Create workspace</button>
         </div>
@@ -1088,7 +1085,7 @@ body.dark .profile-danger{border-color:#5a2b33}
   </div>
 
   <div class="card profile-danger" style="margin-top:16px">
-    <div class="row"><div><h3>Delete account</h3><p class="small">Permanently remove your account, your profile and every quotation saved with it.</p></div>
+    <div class="row"><div><h3>Delete account</h3><p class="small">Permanently remove your account and profile. If teammates remain, choose a new owner and keep the shared workspace. If you are the only member, the workspace and its data are removed too.</p></div>
       <span class="pill warn">PERMANENT</span></div>
     <div class="profile-actions">
       <button class="btn danger" id="profileDeleteBtn" type="button">Delete account</button>
@@ -1100,7 +1097,12 @@ body.dark .profile-danger{border-color:#5a2b33}
 <div class="ql-modal" id="deleteModal" role="dialog" aria-modal="true" aria-label="Delete account">
   <div class="ql-modal-card">
     <h3>Delete this account?</h3>
-    <p class="small">Your profile, your account and every quotation saved with it will be gone permanently. This cannot be undone.</p>
+    <p class="small">Your account and profile will be deleted permanently. If teammates remain, choose a new owner and their shared workspace data will stay available. If you are the only member, the company workspace and its data will also be removed.</p>
+    <div class="field" id="deleteTransferWrap" style="display:none;margin-top:12px">
+      <label for="deleteTransferSelect">Choose the new company owner</label>
+      <select class="control" id="deleteTransferSelect"><option value="">Select a teammate</option></select>
+      <div class="profile-hint">The selected teammate keeps the company workspace and its quotations.</div>
+    </div>
     <div class="field" style="margin-top:12px">
       <label for="deleteConfirmInput">Type DELETE to confirm</label>
       <input class="control" id="deleteConfirmInput" placeholder="DELETE" autocomplete="off" spellcheck="false">
@@ -1118,11 +1120,9 @@ body.dark .profile-danger{border-color:#5a2b33}
   </div>
 </div>
 
-<section class="page" id="settings"><div class="grid two"><div class="card"><h3>Workspace settings</h3><p class="small">Personalize your workspace and account.</p><div class="field" style="margin-top:16px"><label>Company / workspace name</label><input id="companyNameInput" class="control" placeholder="e.g. Nile Manufacturing"></div><div class="field" style="margin-top:12px"><label>Workspace / manager name</label><input id="managerInput" class="control" placeholder="Procurement Manager"></div><button id="saveSettings" class="btn" style="margin-top:12px">Save settings</button><p id="settingsMsg" class="small"></p><div class="section-head"><h2>Appearance</h2></div><p class="small">Choose the theme that works best for you.</p><button class="btn soft" id="settingsThemeToggle">☾ Switch light / dark mode</button></div><div class="card"><h3>Data management</h3><p class="small">Your quotations are saved with your account and come back when you sign in again on another device.</p><p class="small">Clearing removes the quotations from this account. Your account and profile stay as they are.</p><button id="clearData" class="btn danger" style="margin-top:14px">Clear all saved quotations</button></div></div><div class="card" id="firebaseCard" style="margin-top:17px;display:none"><div class="row"><div><h3>Firebase connection</h3><p class="small">Connect this workspace to Firebase to share it across devices. Accounts, sign-in and passwords live on the profile page.</p></div><span class="pill warn" id="firebaseBadge">NOT CONNECTED</span></div><div class="auth-status" id="firebaseStatus">Firebase is not configured. Local workspace mode is active.</div><div class="field"><label>Firebase Web App configuration (JSON)</label><textarea id="firebaseConfig" class="control" rows="5" placeholder='Paste your Firebase web app config JSON here'></textarea></div><button class="btn" id="connectFirebase" style="margin-top:10px">Connect Firebase</button><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><div id="legacyAuth" style="display:none"><div class="firebase-grid"><div class="field wide"><label>Company name (required when creating a new company account)</label><input id="authCompanyName" class="control" placeholder="Company legal or trading name"></div><div class="field"><label>Email address</label><input id="authEmail" class="control" type="email" placeholder="name@company.com" autocomplete="username"></div><div class="field"><label>Password</label><input id="authPassword" class="control" type="password" placeholder="Password" autocomplete="current-password"></div><div><button class="btn" id="signInBtn">Sign in</button> <button class="btn soft" id="createAccountBtn">Create account</button></div><div><button class="btn ghost" id="signOutBtn">Sign out</button> <button class="btn ghost" id="togglePasswordBtn" type="button">Show password</button></div><div class="field"><label>New password <small>(password reset only)</small></label><input id="authNewPassword" class="control" type="password" placeholder="New password" autocomplete="new-password"></div><div class="field"><label>Recovery code <small>(password reset only)</small></label><input id="authRecoveryCode" class="control" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div><button class="btn ghost" id="resetPasswordBtn" type="button">Reset password</button></div><p class="small muted" id="recoveryHint">A recovery code is shown once when an account is created here. Save it: it is the only way back in if the password is lost.</p></div></div><p class="small muted" id="authMessage">Connect Firebase, then create the first company owner account. Additional employee invitations require the secure Cloud Functions workflow included in this ZIP.</p><div class="auth-status" id="cloudDataStatus">Cloud database: not connected. Local browser storage is active.</div><p class="small muted">Account security note: locking this workspace is a local screen lock. Disabling or deleting a Firebase user account requires authorized administrator permissions and is not performed from this page.</p></div><div class="card" style="margin-top:17px"><h3>Analysis engine</h3><p class="small">Every figure comes from a deterministic operations-research model: mandatory requirement rules, min-max normalisation, weighted multi-criteria scoring, sensitivity analysis and an integer purchase-quantity model. Firebase Authentication manages sign-in and Cloud Firestore stores each company workspace after setup; no AI model, no machine learning and no external price feed are involved.</p><div class="notice" style="margin-top:13px">Connection status: <b>Local quotation storage.</b> This version does not claim to use live supplier, competitor or market data.</div></div></section><section class="page" id="team"><div class="page-intro"><div><span class="step-label">COMPANY TEAM</span><h2>Who works with you.</h2><p>Invite teammates to this company workspace, and see everyone who is already in it.</p></div></div><div class="card" style="margin-top:17px"><h3>Company team access</h3><p class="small">The company owner can generate a one-time invitation code for a teammate. The teammate signs in with their own email, then redeems the code to join this company workspace.</p><div class="firebase-grid" style="margin-top:14px"><div class="field"><label>Teammate email</label><input id="inviteEmail" class="control" type="email" placeholder="colleague@company.com"></div><div class="field"><label>Invitation code</label><input id="inviteCode" class="control" placeholder="Paste invitation code"></div><div><button class="btn" id="createInviteBtn">Generate invite</button></div><div><button class="btn soft" id="redeemInviteBtn">Join company</button></div></div><p class="small muted" id="teamMessage">Invitation actions require the included Firebase Cloud Functions to be deployed.</p></div></section>
+<section class="page" id="settings"><div class="grid two"><div class="card"><h3>Workspace settings</h3><p class="small">Personalize your workspace and account.</p><div class="field" style="margin-top:16px"><label>Company / workspace name</label><input id="companyNameInput" class="control" placeholder="e.g. Nile Manufacturing"></div><div class="field" style="margin-top:12px"><label>Workspace / manager name</label><input id="managerInput" class="control" placeholder="Procurement Manager"></div><button id="saveSettings" class="btn" style="margin-top:12px">Save settings</button><p id="settingsMsg" class="small"></p><div class="section-head"><h2>Appearance</h2></div><p class="small">Choose the theme that works best for you.</p><button class="btn soft" id="settingsThemeToggle">☾ Switch light / dark mode</button></div><div class="card"><h3>Data management</h3><p class="small">Your quotations are saved with your account and come back when you sign in again on another device.</p><p class="small">Clearing removes the quotations from this account. Your account and profile stay as they are.</p><button id="clearData" class="btn danger" style="margin-top:14px">Clear all saved quotations</button></div></div><div class="card" id="firebaseCard" style="margin-top:17px;display:none"><div class="row"><div><h3>Firebase connection</h3><p class="small">Connect this workspace to Firebase to share it across devices. Accounts, sign-in and passwords live on the profile page.</p></div><span class="pill warn" id="firebaseBadge">NOT CONNECTED</span></div><div class="auth-status" id="firebaseStatus">Firebase is not configured. Local workspace mode is active.</div><div class="field"><label>Firebase Web App configuration (JSON)</label><textarea id="firebaseConfig" class="control" rows="5" placeholder='Paste your Firebase web app config JSON here'></textarea></div><button class="btn" id="connectFirebase" style="margin-top:10px">Connect Firebase</button><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><div id="legacyAuth" style="display:none"><div class="firebase-grid"><div class="field wide"><label>Company name (required when creating a new company account)</label><input id="authCompanyName" class="control" placeholder="Company legal or trading name"></div><div class="field"><label>Email address</label><input id="authEmail" class="control" type="email" placeholder="name@company.com" autocomplete="username"></div><div class="field"><label>Password</label><input id="authPassword" class="control" type="password" placeholder="Password" autocomplete="current-password"></div><div><button class="btn" id="signInBtn">Sign in</button> <button class="btn soft" id="createAccountBtn">Create account</button></div><div><button class="btn ghost" id="signOutBtn">Sign out</button> <button class="btn ghost" id="togglePasswordBtn" type="button">Show password</button></div><div class="field"><label>New password <small>(password reset only)</small></label><input id="authNewPassword" class="control" type="password" placeholder="New password" autocomplete="new-password"></div><div class="field"><label>Recovery code <small>(password reset only)</small></label><input id="authRecoveryCode" class="control" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div><button class="btn ghost" id="resetPasswordBtn" type="button">Reset password</button></div><p class="small muted" id="recoveryHint">A recovery code is shown once when an account is created here. Save it: it is the only way back in if the password is lost.</p></div></div><p class="small muted" id="authMessage">Connect Firebase, then create the first company owner account. Additional employee invitations require the secure Cloud Functions workflow included in this ZIP.</p><div class="auth-status" id="cloudDataStatus">Cloud database: not connected. Local browser storage is active.</div><p class="small muted">Account security note: locking this workspace is a local screen lock. Disabling or deleting a Firebase user account requires authorized administrator permissions and is not performed from this page.</p></div><div class="card" style="margin-top:17px"><h3>Analysis engine</h3><p class="small">Every figure comes from a deterministic operations-research model: mandatory requirement rules, min-max normalisation, weighted multi-criteria scoring, sensitivity analysis and an integer purchase-quantity model. Firebase Authentication manages sign-in and Cloud Firestore stores each company workspace after setup; no AI model, no machine learning and no external price feed are involved.</p><div class="notice" style="margin-top:13px">Connection status: <b>Local quotation storage.</b> This version does not claim to use live supplier, competitor or market data.</div></div></section><section class="page" id="team"><div class="page-intro"><div><span class="step-label">COMPANY TEAM</span><h2>Who works with you.</h2><p>Invite teammates to this company workspace, and see everyone who is already in it.</p></div></div><div class="card" style="margin-top:17px"><h3>Company team access</h3><p class="small">Create one reusable invitation code without entering teammate emails. Anyone with the code and a QuoteLens account can join for 7 days.</p><div class="firebase-grid" style="margin-top:14px"><div class="field"><label>Invitation code</label><input id="inviteCode" class="control" placeholder="Paste invitation code"></div><div><button class="btn" id="createInviteBtn">Generate invite</button></div><div><button class="btn soft" id="redeemInviteBtn">Join company</button></div></div><p class="small muted" id="teamMessage">A shared invitation code stays active for 7 days and can be used by multiple teammates.</p></div></section>
 <div class="footer"><strong>QuoteLens</strong> · Smart Procurement Intelligence<br><span>Clear comparisons. Confident decisions.</span><br>© 2026 QuoteLens. All rights reserved.</div>
 </main></div><div class="lock-overlay" id="lockOverlay"><div class="lock-card"><div class="brand-mark">QL</div><h2>Workspace locked</h2><p class="small muted">Enter your account password to unlock this workspace.</p><input id="unlockPassword" class="control" type="password" placeholder="Account password"><button class="btn" id="unlockBtn" style="width:100%;margin-top:12px">Unlock workspace</button><p class="small" id="lockMessage"></p><p class="small muted">If you are using local mode, unlock returns to the workspace.</p></div></div>
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="dns-prefetch" href="https://www.gstatic.com">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -1346,6 +1346,23 @@ var QLAuth = (function () {
 
   function signOut() { try { ls().removeItem(SESSION); } catch (e) {} }
 
+  function deleteCurrentAccount() {
+    var active = current();
+    if (!active) return false;
+    var address = normalise(active.email);
+    var list = users();
+    var record = list[address];
+    if (!record || record.userId !== active.userId) return false;
+    delete list[address];
+    saveUsers(list);
+    ['quotelens_quotes_v2', 'quotelens_settings_v2', 'ql_company_name'].forEach(function (base) {
+      try { ls().removeItem(base + ':u:' + active.userId); } catch (e) {}
+    });
+    try { ls().removeItem('ql:v1:history:' + active.userId); } catch (e) {}
+    signOut();
+    return true;
+  }
+
   function signUp(email, password, company) {
     var address = normalise(email);
     if (!validEmail(address)) return Promise.reject(new Error('Enter a valid email address.'));
@@ -1436,6 +1453,7 @@ var QLAuth = (function () {
   return {
     signUp: signUp, signIn: signIn, signOut: signOut, current: current,
     resetPassword: resetPassword, changePassword: changePassword,
+    deleteCurrentAccount: deleteCurrentAccount,
     dataKey: dataKey, validEmail: validEmail, passwordProblem: passwordProblem,
     listAccounts: function () { return Object.keys(users()).map(function (k) { return users()[k].email; }); },
   };
@@ -1443,7 +1461,15 @@ var QLAuth = (function () {
 
 // Every stored key in the workspace goes through here, so per-account isolation is
 // enforced at the storage layer rather than in the interface.
-function dataKey(base) { return QLAuth ? QLAuth.dataKey(base) : base; }
+function dataKey(base) {
+  try {
+    if (window.firebase && firebase.apps && firebase.apps.length) {
+      var user = firebase.auth().currentUser;
+      if (user && user.uid) return base + ':fb:' + user.uid;
+    }
+  } catch (e) {}
+  return QLAuth ? QLAuth.dataKey(base) : base;
+}
 /* QLAUTH:END */
 
 </script>
@@ -1526,19 +1552,19 @@ function renderMiniChart(){const canvas=document.getElementById('miniChart'),emp
 function deleteQuote(id){if(!confirm('Delete this quotation?'))return;quotes=quotes.filter(q=>q.id!==id);save();render()}
 document.getElementById('quoteForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target),q={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),supplier:String(f.get('supplier')).trim(),product:String(f.get('product')).trim(),quantity:Number(f.get('quantity')),unit:f.get('unit'),packSize:Number(f.get('packSize'))||1,price:Number(f.get('price')),delivery:f.get('delivery')===''?'':Number(f.get('delivery')),paymentTerms:f.get('paymentTerms')||'net30',specificationMatch:f.get('specificationMatch')!=='false',notes:String(f.get('notes')||'')};if(!q.supplier||!q.product||q.quantity<=0||q.price<=0){document.getElementById('formMsg').textContent='Please enter valid supplier, product, quantity and price.';return}quotes.push(q);save();e.target.reset();document.getElementById('formMsg').textContent='Quotation saved in this browser.';render()});
 const uploadDrop=document.querySelector('.upload-drop');['dragenter','dragover'].forEach(ev=>uploadDrop.addEventListener(ev,e=>{e.preventDefault();uploadDrop.classList.add('dragging')}));['dragleave','drop'].forEach(ev=>uploadDrop.addEventListener(ev,e=>{e.preventDefault();uploadDrop.classList.remove('dragging')}));uploadDrop.addEventListener('drop',e=>{const f=e.dataTransfer.files?.[0];if(f){const input=document.getElementById('fileInput');const dt=new DataTransfer();dt.items.add(f);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))}});
-document.getElementById('fileInput').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;let msg=document.getElementById('importMsg');try{let rows;if(file.name.toLowerCase().endsWith('.csv')){let text=await file.text();rows=parseCSV(text)}else{if(!window.XLSX){await window.qlEnsureXLSX();if(!window.XLSX)throw Error('Excel library could not load. Check your internet connection.');}let wb=XLSX.read(await file.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''})}let added=0,skipped=0;rows.forEach(r=>{let o={};Object.keys(r).forEach(k=>o[k.toLowerCase().trim().replace(/[_-]/g,' ')]=r[k]);let get=(...keys)=>{for(let k of keys)if(o[k]!==undefined&&o[k]!=='')return o[k];return ''};let supplier=get('supplier','supplier name','vendor'),product=get('product','product name','item'),quantity=Number(get('quantity','qty')),price=Number(get('total price','price','amount')),unit=String(get('unit','measurement unit')||'piece').toLowerCase().trim(),packSize=Number(get('pack size','units per pack'))||1,delivery=get('delivery days'),paymentTerms=String(get('payment terms','payment')||'net30').toLowerCase().replace(/[^a-z0-9]/g,''),specMatch=get('specification match','specification');if(supplier&&product&&quantity>0&&price>0){if(!['piece','box','carton','kg','g','liter','ml','meter','cm'].includes(unit))unit='piece';quotes.push({id:String(Date.now()+Math.random()),supplier:String(supplier).trim(),product:String(product).trim(),quantity,unit,packSize,price,delivery:delivery===''?'':Number(delivery),paymentTerms:['advance','net30','net60'].includes(paymentTerms)?paymentTerms:'net30',specificationMatch:!(/^(false|no|0)$/i.test(String(specMatch))),notes:String(get('notes')||'')});added++}else skipped++});save();render();msg.textContent=`Imported ${added} quotation(s). ${skipped?skipped+' row(s) skipped because required fields were missing or invalid.':''}`;msg.className='small success';}catch(err){msg.textContent='Import failed: '+err.message;msg.className='small';}e.target.value=''});
+document.getElementById('fileInput').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;let msg=document.getElementById('importMsg');try{let rows;if(file.name.toLowerCase().endsWith('.csv')){let text=await file.text();rows=parseCSV(text)}else{if(!window.XLSX)throw Error('Excel library could not load. Check your internet connection.');let wb=XLSX.read(await file.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''})}let added=0,skipped=0;rows.forEach(r=>{let o={};Object.keys(r).forEach(k=>o[k.toLowerCase().trim().replace(/[_-]/g,' ')]=r[k]);let get=(...keys)=>{for(let k of keys)if(o[k]!==undefined&&o[k]!=='')return o[k];return ''};let supplier=get('supplier','supplier name','vendor'),product=get('product','product name','item'),quantity=Number(get('quantity','qty')),price=Number(get('total price','price','amount')),unit=String(get('unit','measurement unit')||'piece').toLowerCase().trim(),packSize=Number(get('pack size','units per pack'))||1,delivery=get('delivery days'),paymentTerms=String(get('payment terms','payment')||'net30').toLowerCase().replace(/[^a-z0-9]/g,''),specMatch=get('specification match','specification');if(supplier&&product&&quantity>0&&price>0){if(!['piece','box','carton','kg','g','liter','ml','meter','cm'].includes(unit))unit='piece';quotes.push({id:String(Date.now()+Math.random()),supplier:String(supplier).trim(),product:String(product).trim(),quantity,unit,packSize,price,delivery:delivery===''?'':Number(delivery),paymentTerms:['advance','net30','net60'].includes(paymentTerms)?paymentTerms:'net30',specificationMatch:!(/^(false|no|0)$/i.test(String(specMatch))),notes:String(get('notes')||'')});added++}else skipped++});save();render();msg.textContent=`Imported ${added} quotation(s). ${skipped?skipped+' row(s) skipped because required fields were missing or invalid.':''}`;msg.className='small success';}catch(err){msg.textContent='Import failed: '+err.message;msg.className='small';}e.target.value=''});
 function parseCSV(text){let lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());if(!lines.length)return [];let parse=line=>{let out=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'&&line[i+1]==='"'&&q){v+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){out.push(v);v=''}else v+=c}out.push(v);return out};let h=parse(lines.shift()).map(x=>x.trim());return lines.map(line=>{let a=parse(line),o={};h.forEach((k,i)=>o[k]=a[i]??'');return o})}
 function download(name,content,type){let blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
 function exportRows(){return [['Supplier','Product','Quantity','Unit','Pack size','Total price EGP','Normalized unit cost EGP','Normalized unit','Delivery days','Notes'],...quotes.map(q=>[q.supplier,q.product,q.quantity,q.unit,q.packSize,q.price,normalized(q),unitLabel(q),q.delivery,q.notes])]}
 document.getElementById('exportCsv').onclick=()=>download('QuoteLens_Report.csv','\uFEFF'+exportRows().map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv;charset=utf-8');
-document.getElementById('exportExcel').onclick=async()=>{if(!window.XLSX&&!(await window.qlEnsureXLSX())){alert('Excel export library needs an internet connection. Use CSV export instead.');return}let ws=XLSX.utils.aoa_to_sheet(exportRows()),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Quotations');XLSX.writeFile(wb,'QuoteLens_Report.xlsx')};
+document.getElementById('exportExcel').onclick=()=>{if(!window.XLSX){alert('Excel export library needs an internet connection. Use CSV export instead.');return}let ws=XLSX.utils.aoa_to_sheet(exportRows()),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Quotations');XLSX.writeFile(wb,'QuoteLens_Report.xlsx')};
 document.getElementById('compareSearch').addEventListener('input',renderComparison);
 document.getElementById('supplierSearch').addEventListener('input',renderSuppliers);
 document.getElementById('analysisProduct').addEventListener('change',renderAnalysis);
-document.getElementById('saveSettings').onclick=()=>{let n=document.getElementById('managerInput').value.trim()||'Procurement Manager';localStorage.setItem(SETTINGS,n);localStorage.setItem('ql_company_name',document.getElementById('companyNameInput').value.trim());document.getElementById('userName').textContent=n;document.getElementById('settingsMsg').textContent='Settings saved.';document.getElementById('menuUserName').textContent=n};
+document.getElementById('saveSettings').onclick=()=>{let n=document.getElementById('managerInput').value.trim()||'Procurement Manager';localStorage.setItem(dataKey(SETTINGS),n);localStorage.setItem(dataKey('ql_company_name'),document.getElementById('companyNameInput').value.trim());document.getElementById('userName').textContent=n;document.getElementById('settingsMsg').textContent='Settings saved.';document.getElementById('menuUserName').textContent=n};
 document.getElementById('clearData').onclick=()=>{if(confirm('This will permanently clear all quotations saved in this browser. Continue?')){quotes=[];save();render();alert('Local quotations cleared.')}};
-let savedCompany=localStorage.getItem('ql_company_name');if(savedCompany)document.getElementById('companyNameInput').value=savedCompany;let savedName=localStorage.getItem(SETTINGS);if(savedName){document.getElementById('userName').textContent=savedName;document.getElementById('menuUserName').textContent=savedName;document.getElementById('managerInput').value=savedName}
+let savedCompany=localStorage.getItem(dataKey('ql_company_name'));if(savedCompany)document.getElementById('companyNameInput').value=savedCompany;let savedName=localStorage.getItem(dataKey(SETTINGS));if(savedName){document.getElementById('userName').textContent=savedName;document.getElementById('menuUserName').textContent=savedName;document.getElementById('managerInput').value=savedName}
 
 // Sidebar collapse / expand
 const sidebar=document.querySelector('.sidebar'), main=document.querySelector('.main');
@@ -1570,8 +1596,6 @@ document.getElementById('signInBtn').onclick=async()=>{if(!firebaseReady)return 
 document.getElementById('createAccountBtn').onclick=async()=>{if(!firebaseReady)return authMessage('Connect Firebase first.');let companyName=document.getElementById('authCompanyName').value.trim();if(!companyName)return authMessage('Enter the company name before creating the first company owner account.');try{let cred=await firebase.auth().createUserWithEmailAndPassword(document.getElementById('authEmail').value.trim(),document.getElementById('authPassword').value);let uid=cred.user.uid,ref=db.collection('companies').doc();await ref.set({name:companyName,ownerUid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),status:'active'});await db.collection('users').doc(uid).set({companyId:ref.id,role:'owner',displayName:cred.user.email||'Company owner',email:cred.user.email,createdAt:firebase.firestore.FieldValue.serverTimestamp()});companyId=ref.id;document.getElementById('companyNameInput').value=companyName;await loadCompanyWorkspace(cred.user);document.getElementById('cloudDataStatus').textContent='Company workspace created and connected. Deploy the included Firestore rules before using real company data.';authMessage('Company workspace created and owner signed in.')}catch(e){firebaseError(e)}};
 async function signOut(){if(!firebaseReady||!firebase.auth().currentUser){authMessage('No Firebase account is currently signed in.');return}try{await firebase.auth().signOut();authMessage('Signed out successfully.')}catch(e){firebaseError(e)}}
 document.getElementById('signOutBtn').onclick=signOut;document.getElementById('menuSignOut').onclick=signOut;
-document.getElementById('createInviteBtn').onclick=async()=>{try{if(!firebaseReady||!currentUser)return document.getElementById('teamMessage').textContent='Connect Firebase and sign in first.';let email=document.getElementById('inviteEmail').value.trim();if(!email)return document.getElementById('teamMessage').textContent='Enter your teammate email.';let result=await firebase.app().functions('us-central1').httpsCallable('createTeamInvite')({email});document.getElementById('inviteCode').value=result.data.code;document.getElementById('teamMessage').textContent='One-time invitation code created. Share it only with the invited teammate: '+result.data.code}catch(e){document.getElementById('teamMessage').textContent=e.message||'Could not create invitation.'}};
-document.getElementById('redeemInviteBtn').onclick=async()=>{try{if(!firebaseReady||!currentUser)return document.getElementById('teamMessage').textContent='Connect Firebase and sign in first.';let code=document.getElementById('inviteCode').value.trim();if(!code)return document.getElementById('teamMessage').textContent='Enter an invitation code.';await firebase.app().functions('us-central1').httpsCallable('acceptTeamInvite')({code});await loadCompanyWorkspace(currentUser);document.getElementById('teamMessage').textContent='You joined the company workspace successfully.'}catch(e){document.getElementById('teamMessage').textContent=e.message||'Could not redeem invitation.'}};
 
 
 
@@ -2155,7 +2179,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
   function firestoreUnusable(reason) {
     try { firebaseReady = false; } catch (e) {}
     try { db = null; } catch (e) {}
-    // A failed health check must never throw the user out of a working account.
+    // Never sign the visitor out from here: a database that cannot be reached is a storage
+    // problem, and dropping the session over it turns a reload into a surprise logout.
     if (el('firebaseStatus')) el('firebaseStatus').textContent = reason;
     if (el('firebaseBadge')) { el('firebaseBadge').textContent = 'AUTH ONLY'; el('firebaseBadge').className = 'pill warn'; }
     if (el('cloudDataStatus')) el('cloudDataStatus').textContent = 'Cloud database: not available yet. Browser storage is active.';
@@ -2182,127 +2207,6 @@ if(currentLanguage==='ar') applyLanguage('ar');
     });
   }
 
-  // Firebase speaks in codes. People need a sentence, and it must say which of the two
-  // things went wrong: no cloud account for this email, or the wrong password for one.
-  function plainAuthError(text) {
-    var raw = String(text || '');
-    if (/user-not-found/i.test(raw)) return 'There is no cloud account for this email yet. Use Create account to open one.';
-    if (/wrong-password/i.test(raw)) return 'That password is not right for this cloud account. Try again, or use Forgot your password.';
-    if (/invalid-credential|invalid-login-credentials/i.test(raw)) return 'That email and password do not match a cloud account. If you have not opened one yet, use Create account instead.';
-    if (/too-many-requests/i.test(raw)) return 'Too many attempts. Wait a minute, then try again.';
-    if (/network/i.test(raw)) return 'The network is not reachable right now. A browser account on this device still signs in.';
-    return '';
-  }
-
-  // The cloud path, used only when this device has no browser account for the email.
-  function signInWithCloud(email) {
-    return Promise.resolve(firebaseSignIn && firebaseSignIn())
-      .then(function () { return waitForCompany(3000); })
-      .then(function (ok) {
-        if (ok) { adoptBrowserData(email); return null; }
-        try { if (window.firebase && firebase.auth().currentUser) { keepAccountNoLocalCopy(); return null; } } catch (e) {}
-        var am = el('authMessage');
-        var text = am ? (am.textContent || '') : '';
-        if (!/credential|password|network|too many|no user record/i.test(text)) {
-          firestoreUnusable(NO_DATABASE);
-          return localSignIn();
-        }
-        var plain = plainAuthError(text);
-        if (plain && am) am.textContent = plain;
-        return null;
-      });
-  }
-
-  // A browser account becomes a cloud account with the same email and password, keeping its
-  // company name and its quotations. It runs after the local sign-in has already succeeded,
-  // so a failure here never keeps the user out of their own work.
-  function upgradeBrowserAccount(email, password, session) {
-    try {
-      if (!window.firebase || !firebase.apps || !firebase.apps.length || !firebaseReady || !db) return Promise.resolve(false);
-    } catch (e) { return Promise.resolve(false); }
-    var auth = firebase.auth();
-    return auth.signInWithEmailAndPassword(email, password).catch(function (e) {
-      var code = String((e && e.code) || '');
-      if (!/user-not-found|invalid-credential|invalid-login|wrong-password/i.test(code)) throw e;
-      return auth.createUserWithEmailAndPassword(email, password).then(function (cred) {
-        var company = (session && session.company) || '';
-        try { company = company || localStorage.getItem(dataKey('ql_company_name')) || ''; } catch (e2) {}
-        company = company || (email.split('@')[0] + ' workspace');
-        var uid = cred.user.uid;
-        var ref = db.collection('companies').doc();
-        return ref.set({ name: company, ownerUid: uid, createdAt: firebase.firestore.FieldValue.serverTimestamp(), status: 'active' })
-          .then(function () {
-            return db.collection('users').doc(uid).set({
-              companyId: ref.id, role: 'owner', displayName: company, email: email,
-              createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-          })
-          .then(function () {
-            try { companyId = ref.id; } catch (e3) {}
-            // The new workspace is empty, so the quotations this browser account already holds
-            // stay in view and are pushed to the cloud workspace. Nothing is overwritten: this
-            // branch only runs for a workspace that was just created.
-            var keep = function () {
-              try {
-                var mine = loadQuotes();
-                if (mine && mine.length) { quotes = mine; if (typeof render === 'function') render(); save(); }
-              } catch (e4) {}
-            };
-            keep();
-            setTimeout(keep, 2500);
-            setTimeout(keep, 6000);
-            return loadCompanyWorkspace(cred.user).then(keep, keep);
-          })
-          .then(function () {
-            say('This browser account is now a cloud account as well. The same email and password sign in on any device.');
-            return true;
-          });
-      });
-    }).catch(function () { return false; });
-  }
-
-  if (el('signInBtn')) el('signInBtn').onclick = function () {
-    ensureLocalPersistence();
-    var email = el('authEmail') ? (el('authEmail').value || '').trim() : '';
-    var password = el('authPassword') ? (el('authPassword').value || '') : '';
-    // A browser account on this device comes first: no Firebase round-trip, no credential
-    // error, and it works on a slow connection.
-    if (browserAccountExists(email)) {
-      return QLAuth.signIn(email, password).then(function (session) {
-        afterSignIn(session);
-        say('Signed in as ' + session.email + '.');
-        upgradeBrowserAccount(email, password, session);
-        return null;
-      }).catch(function () { return signInWithCloud(email); });
-    }
-    return signInWithCloud(email);
-  };
-
-  if (el('createAccountBtn')) el('createAccountBtn').onclick = function () {
-    ensureLocalPersistence();
-    if (!signedIn()) return localCreate();
-    return Promise.resolve(firebaseCreate && firebaseCreate())
-      .then(function () { return waitForCompany(3500); })
-      .then(function (ok) {
-        if (ok) { adoptBrowserData(el('authEmail') ? el('authEmail').value : ''); return null; }
-        var created = el('authMessage') ? (el('authMessage').textContent || '') : '';
-        if (/already in use|already-in-use|EMAIL_EXISTS/i.test(created)) {
-          return say('This email already has a cloud account. Sign in with it instead of creating another one.');
-        }
-        try { if (window.firebase && firebase.auth().currentUser) { keepAccountNoLocalCopy(); return null; } } catch (e) {}
-        // A real auth error (email already in use, weak password, network) is not a missing
-        // database: never answer it by making a second, local account for the same email.
-        var am = el('authMessage');
-        var text = am ? (am.textContent || '') : '';
-        if (/already in use|already-in-use|EMAIL_EXISTS|credential|password|network|too many/i.test(text)) return null;
-        firestoreUnusable(NO_DATABASE);
-        return localCreate();
-      });
-  };
-
-  // A browser account created earlier on this device keeps its quotations under its own
-  // local user id. When the same email now becomes a cloud account, carry those quotations
-  // and the company name over so nothing the user already entered disappears.
   function browserAccountExists(email) {
     var wanted = String(email || '').trim().toLowerCase();
     if (!wanted) return false;
@@ -2347,6 +2251,173 @@ if(currentLanguage==='ar') applyLanguage('ar');
     return moved;
   }
   window.qlAdoptBrowserData = adoptBrowserData;
+
+  // Firebase speaks in codes. People need a sentence, and it must say which of the two
+  // things went wrong: no cloud account for this email, or the wrong password for one.
+  function plainAuthError(text) {
+    var raw = String(text || '');
+    if (/user-not-found/i.test(raw)) return 'There is no cloud account for this email yet. Use Create account to open one.';
+    if (/wrong-password/i.test(raw)) return 'That password is not right for this cloud account. Try again, or use Forgot your password.';
+    if (/invalid-credential|invalid-login-credentials/i.test(raw)) return 'That email and password do not match a cloud account. If you have not opened one yet, use Create account instead.';
+    if (/too-many-requests/i.test(raw)) return 'Too many attempts. Wait a minute, then try again.';
+    if (/network/i.test(raw)) return 'The network is not reachable right now. A browser account on this device still signs in.';
+    return '';
+  }
+
+  // The cloud path, used only when this device has no browser account for the email.
+  function signInWithCloud(email) {
+    return Promise.resolve(firebaseSignIn && firebaseSignIn())
+      .then(function () { return waitForCompany(3000); })
+      .then(function (ok) {
+        if (ok) { adoptBrowserData(email); return null; }
+        try { if (window.firebase && firebase.auth().currentUser) { keepAccountNoLocalCopy(); return null; } } catch (e) {}
+        var am = el('authMessage');
+        var text = am ? (am.textContent || '') : '';
+        if (!/credential|password|network|too many|no user record/i.test(text)) {
+          firestoreUnusable(NO_DATABASE);
+          return localSignIn();
+        }
+        var plain = plainAuthError(text);
+        if (plain && am) am.textContent = plain;
+        return null;
+      });
+  }
+
+  // A browser account becomes a cloud account with the same email and password, keeping its
+  // company name and its quotations. It runs after the local sign-in has already succeeded,
+  // so a failure here never keeps the user out of their own work.
+  function upgradeBrowserAccount(email, password, session) {
+    try {
+      if (!window.firebase || !firebase.apps || !firebase.apps.length || !firebaseReady || !db) return Promise.resolve(false);
+    } catch (e) { return Promise.resolve(false); }
+    var auth = firebase.auth();
+    var savedQuotes = [];
+    try { savedQuotes = loadQuotes() || []; } catch (e0) { savedQuotes = []; }
+    return auth.signInWithEmailAndPassword(email, password).catch(function (e) {
+      var code = String((e && e.code) || '');
+      if (!/user-not-found|invalid-credential|invalid-login|wrong-password/i.test(code)) throw e;
+      return auth.createUserWithEmailAndPassword(email, password).then(function (cred) {
+        var company = (session && session.company) || '';
+        try { company = company || localStorage.getItem(dataKey('ql_company_name')) || ''; } catch (e2) {}
+        company = company || (email.split('@')[0] + ' workspace');
+        var uid = cred.user.uid;
+        var ref = db.collection('companies').doc();
+        return ref.set({ name: company, ownerUid: uid, createdAt: firebase.firestore.FieldValue.serverTimestamp(), status: 'active' })
+          .then(function () {
+            return db.collection('users').doc(uid).set({
+              companyId: ref.id, role: 'owner', displayName: company, email: email,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          })
+          .then(function () {
+            try { companyId = ref.id; } catch (e3) {}
+            // The new workspace is empty, so the quotations this browser account already holds
+            // stay in view and are pushed to the cloud workspace. Nothing is overwritten: this
+            // branch only runs for a workspace that was just created.
+            var keep = function () {
+              try {
+                var mine = (savedQuotes && savedQuotes.length) ? savedQuotes : loadQuotes();
+                if (mine && mine.length) { quotes = mine; if (typeof render === 'function') render(); save(); }
+              } catch (e4) {}
+            };
+            keep();
+            setTimeout(keep, 2500);
+            setTimeout(keep, 6000);
+            return loadCompanyWorkspace(cred.user).then(keep, keep);
+          })
+          .then(function () {
+            say('This browser account is now a cloud account as well. The same email and password sign in on any device.');
+            return true;
+          });
+      });
+    }).catch(function () { return false; });
+  }
+
+  if (el('signInBtn')) el('signInBtn').onclick = function () {
+    ensureLocalPersistence();
+    var email = el('authEmail') ? (el('authEmail').value || '').trim() : '';
+    var password = el('authPassword') ? (el('authPassword').value || '') : '';
+    // A browser account on this device comes first: no Firebase round-trip, no credential
+    // error, and it works on a slow connection.
+    if (browserAccountExists(email)) {
+      return QLAuth.signIn(email, password).then(function (session) {
+        afterSignIn(session);
+        say('Signed in as ' + session.email + '.');
+        upgradeBrowserAccount(email, password, session);
+        return null;
+      }).catch(function () { return signInWithCloud(email); });
+    }
+    return signInWithCloud(email);
+  };
+
+  if (el('createAccountBtn')) el('createAccountBtn').onclick = function () {
+    ensureLocalPersistence();
+    var inviteCode = (el('loginInviteCode') ? el('loginInviteCode').value : '').trim().toUpperCase();
+    if (!signedIn()) {
+      if (inviteCode) { say('Joining a company requires a Firebase account. Connect Firebase, then try again.'); return false; }
+      return localCreate();
+    }
+    var auth = firebase.auth();
+    var email = (el('authEmail') ? el('authEmail').value : '').trim();
+    var password = el('authPassword') ? el('authPassword').value : '';
+    var displayName = (el('loginName') ? el('loginName').value : '').trim() || email;
+    var companyName = (el('authCompanyName') ? el('authCompanyName').value : '').trim();
+    if (!db) { say('Cloud Firestore is unavailable. No Firebase account was created.'); return false; }
+    if (!inviteCode && !companyName) { say('Enter a company name, or enter an invitation code to join a company.'); return false; }
+    return auth.createUserWithEmailAndPassword(email, password).then(function (credential) {
+      var createdUser = credential.user;
+      var companyRef = db.collection('companies').doc();
+      var profileRef = db.collection('users').doc(createdUser.uid);
+      var companyWritten = false;
+      var profileWritten = false;
+      function createWorkspace() {
+        return companyRef.set({
+          name: companyName, ownerUid: createdUser.uid,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(), status: 'active'
+        }).then(function () {
+          companyWritten = true;
+          return profileRef.set({
+            companyId: companyRef.id, role: 'owner', displayName: displayName,
+            email: createdUser.email, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        }).then(function () {
+          profileWritten = true;
+          companyId = companyRef.id;
+          if (el('companyNameInput')) el('companyNameInput').value = companyName;
+          return loadCompanyWorkspace(createdUser);
+        });
+      }
+      function cleanPartial(error) {
+        var cleanupErrors = [];
+        var cleanup = Promise.resolve();
+        if (profileWritten) cleanup = cleanup.then(function () { return profileRef.delete(); }).catch(function (e) { cleanupErrors.push(e); });
+        if (companyWritten) cleanup = cleanup.then(function () { return companyRef.delete(); }).catch(function (e) { cleanupErrors.push(e); });
+        return cleanup.then(function () { return createdUser.delete(); }).catch(function (e) { cleanupErrors.push(e); }).then(function () {
+          if (cleanupErrors.length) throw new Error('Workspace setup failed and Firebase could not fully roll back the incomplete account. Sign in to this email and contact the workspace owner.');
+          throw error;
+        });
+      }
+      return Promise.resolve(createdUser.updateProfile({ displayName: displayName })).then(function () {
+        return inviteCode
+          ? Promise.resolve().then(function () {
+              if (typeof window.qlJoinCompany !== 'function') throw new Error('Team invitation setup is not ready. No account was kept.');
+              return window.qlJoinCompany(inviteCode);
+            })
+          : createWorkspace();
+      }).then(function () {
+        if (el('cloudDataStatus')) el('cloudDataStatus').textContent = inviteCode
+          ? 'Account created and joined to the invited company workspace.'
+          : 'Company workspace created and connected.';
+        say(inviteCode ? 'Account created and joined to the company workspace.' : 'Company workspace created and owner signed in.');
+        return true;
+      }).catch(function (error) {
+        return cleanPartial(error);
+      });
+    }).catch(function (error) {
+      say((error && error.message) || 'Could not create the account. No account was created.');
+      return false;
+    });
+  };
 
   function doSignOut() {
     if (signedIn()) {
@@ -2403,8 +2474,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   };
 
   var excelButton = el('exportExcel');
-  if (excelButton) excelButton.onclick = async function () {
-    if (!window.XLSX) { await window.qlEnsureXLSX(); }
+  if (excelButton) excelButton.onclick = function () {
     if (!window.XLSX) {
       alert('The Excel library needs an internet connection. Use the CSV export instead.');
       return;
@@ -2452,32 +2522,24 @@ if(currentLanguage==='ar') applyLanguage('ar');
       clearInterval(poll);
       var db = null;
       try { db = firebase.firestore(); } catch (e) { return; }
+      // Probe the signed-in user's own document. A collection query is refused by the
+      // published rules (they allow a member to read their own profile, not to list the
+      // whole users collection), so probing the collection reported a healthy database as
+      // missing and cost the visitor their session.
+      var probeUid = null;
+      try { probeUid = firebase.auth().currentUser && firebase.auth().currentUser.uid; } catch (e) { probeUid = null; }
+      if (!probeUid) return;
       var settled = false;
       var timer = setTimeout(function () {
         if (settled) return;
         settled = true;
         firestoreUnusable(NO_DATABASE);
       }, 9000);
-      // Ask for the signed-in user's own document. The published rules let a user read
-      // that one document and refuse everything else, so a permission error proves the
-      // database exists and is protecting the data. It is not a missing database.
-      var probe = null;
-      try {
-        var me = (window.firebase && firebase.auth && firebase.auth().currentUser) || null;
-        probe = me ? db.collection('users').doc(me.uid).get() : db.doc('settings/health').get();
-      } catch (e) { probe = null; }
-      if (!probe) { settled = true; clearTimeout(timer); return; }
-      probe.then(function () {
+      db.collection('users').doc(probeUid).get().then(function () {
         settled = true; clearTimeout(timer);
-        if (el('firebaseStatus')) el('firebaseStatus').textContent = 'Cloud workspace connected.';
-      }).catch(function (err) {
+      }).catch(function () {
         if (settled) return;
         settled = true; clearTimeout(timer);
-        var code = String((err && (err.code || err.message)) || '');
-        if (/permission|insufficient|unauthorized|denied/i.test(code)) {
-          if (el('firebaseStatus')) el('firebaseStatus').textContent = 'Cloud workspace connected. Firestore rules are protecting the data.';
-          return;
-        }
         firestoreUnusable(NO_DATABASE);
       });
     }, 500);
@@ -2541,7 +2603,10 @@ if(currentLanguage==='ar') applyLanguage('ar');
     if (typeof currentUser !== 'undefined' && currentUser && !hasCompany()) {
       if (el('cloudDataStatus')) {
         var text = (el('cloudDataStatus').textContent || '');
-        if (/no company workspace|missing/i.test(text)) firestoreUnusable(NO_DATABASE);
+        if (/no company workspace|missing/i.test(text)) {
+          // Say so in the status line only. The session stays; the user signs out when they mean to.
+          if (el('accountState')) el('accountState').textContent = 'No company workspace yet';
+        }
       }
     }
   }
@@ -2743,7 +2808,6 @@ if(currentLanguage==='ar') applyLanguage('ar');
     var msg = el('teamMessage');
     var createBtn = el('createInviteBtn');
     var joinBtn = el('redeemInviteBtn');
-    var emailInput = el('inviteEmail');
     var codeInput = el('inviteCode');
     if (!createBtn || !joinBtn) return;
 
@@ -2758,15 +2822,6 @@ if(currentLanguage==='ar') applyLanguage('ar');
       error.ar = ar;
       return error;
     }
-    // Who consumed a code, so an owner pasting an old code learns what actually happened.
-    function usedBy(d, inv) {
-      var fallback = inv.invitedEmail || '';
-      if (!inv.usedBy) return Promise.resolve(fallback);
-      return d.collection('users').doc(inv.usedBy).get().then(function (doc) {
-        var data = doc.exists ? doc.data() : {};
-        return data.email || fallback;
-      }).catch(function () { return fallback; });
-    }
     function fb() {
       try { return (window.firebase && firebase.apps && firebase.apps.length) ? firebase : null; } catch (e) { return null; }
     }
@@ -2778,10 +2833,11 @@ if(currentLanguage==='ar') applyLanguage('ar');
     function stamp() { var f = fb(); return f ? f.firestore.FieldValue.serverTimestamp() : new Date(); }
     function newCode() {
       var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
-      var buf = new Uint8Array(8);
-      try { (window.crypto || window.msCrypto).getRandomValues(buf); } catch (e) { for (var k = 0; k < 8; k++) buf[k] = Math.floor(Math.random() * 256); }
-      for (var i = 0; i < 8; i++) out += chars[buf[i] % chars.length];
-      return out.slice(0, 4) + '-' + out.slice(4);
+      var buf = new Uint8Array(12), secureRandom = window.crypto || window.msCrypto;
+      if (!secureRandom || !secureRandom.getRandomValues) throw new Error('Secure invitation codes require a modern HTTPS browser.');
+      secureRandom.getRandomValues(buf);
+      for (var i = 0; i < 12; i++) out += chars[buf[i] % chars.length];
+      return out.slice(0, 4) + '-' + out.slice(4, 8) + '-' + out.slice(8);
     }
     function copy(text) {
       try {
@@ -2794,7 +2850,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     }
 
     function fields(on) {
-      [emailInput, codeInput].forEach(function (input) {
+      [codeInput].forEach(function (input) {
         if (!input) return;
         var field = input.closest ? input.closest('.field') : null;
         if (field) field.style.display = on ? '' : 'none';
@@ -2804,8 +2860,24 @@ if(currentLanguage==='ar') applyLanguage('ar');
       var cp = document.getElementById('inviteCopyBtn');
       if (cp) cp.style.display = on ? '' : 'none';
     }
+    var ownerCheckedUid = '';
+    function showOwnerInviteControl(u, d) {
+      if (!u || !d) {
+        ownerCheckedUid = '';
+        createBtn.style.display = 'none';
+        return;
+      }
+      if (ownerCheckedUid === u.uid) return;
+      ownerCheckedUid = u.uid;
+      createBtn.style.display = 'none';
+      d.collection('users').doc(u.uid).get().then(function (doc) {
+        var active = user();
+        if (ownerCheckedUid !== u.uid || !active || active.uid !== u.uid) return;
+        createBtn.style.display = doc.exists && (doc.data() || {}).role === 'owner' ? '' : 'none';
+      }).catch(function () { createBtn.style.display = 'none'; });
+    }
 
-    // The app's own handlers call Cloud Functions that are not deployed; take them over.
+    // Replace the design's legacy callable handlers with direct Firestore operations.
     createBtn.onclick = null;
     joinBtn.onclick = null;
 
@@ -2814,20 +2886,22 @@ if(currentLanguage==='ar') applyLanguage('ar');
       var signedIn = (window.qlIsAccount ? window.qlIsAccount() : !!user());
       fields(signedIn);
       if (signedIn) {
+        showOwnerInviteControl(user(), store());
         if (guestLine) guestLine.style.display = 'none';
         if (!msg || !msg.textContent || /Cloud Functions|invitation code for a teammate|Sign in to your company account/i.test(msg.textContent)) {
-          say('Generate a code and share it with your teammate. Each code works once and expires in 7 days.',
-            false, 'أنشئ رمزًا وشاركه مع زميلك. يعمل كل رمز مرة واحدة وينتهي خلال 7 أيام.');
+          say('Create one shared code for your teammates. Anyone with it can join for 7 days.',
+            false, 'أنشئ رمزًا مشتركًا لزملائك. يستطيع كل من يملكه الانضمام خلال 7 أيام.');
         }
         loadMembers(false);
         checkNameRights();
         return;
       }
+      showOwnerInviteControl(null, null);
       if (!guestLine) {
         guestLine = document.createElement('p');
         guestLine.className = 'small';
         guestLine.id = 'teamGuestLine';
-        guestLine.appendChild(document.createTextNode('Teammates join with a one-time code. '));
+        guestLine.appendChild(document.createTextNode('Teammates join with a shared invitation code. '));
         var link = document.createElement('button');
         link.type = 'button';
         link.className = 'btn soft';
@@ -2910,29 +2984,99 @@ if(currentLanguage==='ar') applyLanguage('ar');
         ? 'Still connecting to your account. Try again in a moment.'
         : 'Sign in first, then generate an invitation code.');
       if (!d) return say('The workspace is still starting up. Try again in a moment.');
-      var email = (emailInput && emailInput.value || '').trim().toLowerCase();
-      if (!email) return say('Enter your teammate\u2019s email first. The code only works for that address.');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return say('That email address does not look right.');
       var made = null;
       say('Generating a code\u2026', true);
       d.collection('users').doc(u.uid).get().then(function (doc) {
         var data = doc.exists ? doc.data() : {};
         if (!data.companyId) throw new Error('Your account is not attached to a company workspace yet.');
+        if (data.role !== 'owner') throw new Error('Only the company owner can create a shared invitation code.');
         made = newCode();
         return d.collection('invites').doc(made).set({
-          code: made, companyId: data.companyId, invitedEmail: email, createdBy: u.uid,
-          createdAt: stamp(), expiresAt: new Date(Date.now() + 7 * 864e5), used: false
+          code: made, companyId: data.companyId, createdBy: u.uid,
+          createdAt: stamp(), expiresAt: new Date(Date.now() + 7 * 864e5), useCount: 0
         });
       }).then(function () {
         if (codeInput) codeInput.value = made;
-        showCodeOwner(email, false);
-        say('Invitation code ' + made + ' \u2014 send it to ' + email + '. It works once, only for that address, and expires in 7 days.', true,
-          'رمز الدعوة ' + made + ' \u2014 أرسله إلى ' + email + '. يعمل مرة واحدة، لهذا العنوان فقط، وينتهي خلال 7 أيام.');
+        showCodeOwner({ useCount: 0 });
+        say('Shared invitation code ' + made + ' — anyone with this code can join for 7 days.', true,
+          'رمز دعوة مشترك ' + made + ' — يستطيع كل من يملكه الانضمام خلال 7 أيام.');
         copy(made);
       }).catch(function (e) {
         say((e && e.message) || 'Could not create the invitation. Nothing was changed.');
       });
     });
+
+    function joinCompany(u, entered) {
+      var d = store();
+      if (!u || !d) return Promise.reject(failure('Sign in and wait for the workspace to connect before joining.',
+        'سجّل الدخول وانتظر اتصال مساحة العمل قبل الانضمام.'));
+      var inviteRef = d.collection('invites').doc(entered);
+      var profileRef = d.collection('users').doc(u.uid);
+      return d.runTransaction(function (tx) {
+        return tx.get(inviteRef).then(function (inviteSnap) {
+          if (!inviteSnap.exists) {
+            throw failure('That invitation code does not exist. Check it and try again.',
+              'رمز الدعوة غير موجود. تحقق منه وحاول مرة أخرى.');
+          }
+          var inv = inviteSnap.data() || {};
+          if (inv.used === true) throw failure('That invitation code has expired or was already used. Ask the owner for a new code.',
+            'انتهت صلاحية رمز الدعوة أو استُخدم. اطلب من مالك الشركة رمزًا جديدًا.');
+          var invited = String(inv.invitedEmail || '').trim().toLowerCase();
+          var mine = String(u.email || '').trim().toLowerCase();
+          if (invited && invited !== mine) {
+            throw failure('This older code was issued to ' + invited + '. Sign in with that email, or ask the owner for a shared code.',
+              'صدر هذا الرمز القديم إلى ' + invited + '. سجّل بهذا البريد أو اطلب رمزًا مشتركًا من المالك.');
+          }
+          var expires = null;
+          try { expires = inv.expiresAt && inv.expiresAt.toDate ? inv.expiresAt.toDate() : null; } catch (e) {}
+          if (!expires || !isFinite(expires.getTime()) || expires.getTime() <= Date.now()) {
+            throw failure('That invitation code has expired. Ask the owner for a new code.',
+              'انتهت صلاحية رمز الدعوة. اطلب من مالك الشركة رمزًا جديدًا.');
+          }
+          if (inv.code !== entered || typeof inv.companyId !== 'string' || !inv.companyId) {
+            throw failure('That invitation is invalid. Ask the owner for a new code.',
+              'رمز الدعوة غير صالح. اطلب من مالك الشركة رمزًا جديدًا.');
+          }
+          return tx.get(profileRef).then(function (profileSnap) {
+            var mineData = profileSnap.exists ? (profileSnap.data() || {}) : {};
+            if (mineData.companyId) {
+              var sameCompany = mineData.companyId === inv.companyId;
+              throw failure(sameCompany ? 'You are already a member of this company workspace.'
+                : 'This account already belongs to a company workspace. Use another account to join.',
+              sameCompany ? 'أنت عضو بالفعل في مساحة عمل هذه الشركة.'
+                : 'هذا الحساب مرتبط بالفعل بمساحة شركة. استخدم حسابًا آخر للانضمام.');
+            }
+            var oldUseCount = Number(inv.useCount || 0);
+            if (!isFinite(oldUseCount) || oldUseCount < 0) oldUseCount = 0;
+            tx.set(profileRef, {
+              companyId: inv.companyId, role: 'member', inviteCode: entered,
+              displayName: u.displayName || invited || u.email, email: u.email
+            }, { merge: true });
+            tx.update(inviteRef, {
+              useCount: oldUseCount + 1, lastUsedBy: u.uid, lastUsedAt: stamp()
+            });
+            return inv.companyId;
+          });
+        });
+      });
+    }
+
+    // Signup and the Company Team page share one reusable code, consumed atomically per member.
+    window.qlJoinCompany = function (code) {
+      var u = user();
+      var entered = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      if (!entered) return Promise.reject(failure('Paste the invitation code you were given.', 'أدخل رمز الدعوة الذي وصل إليك.'));
+      return joinCompany(u, entered).then(function (joinedCompanyId) {
+        var load = (typeof loadCompanyWorkspace === 'function') ? loadCompanyWorkspace(u) : Promise.resolve();
+        return Promise.resolve(load).catch(function () {
+          if (el('workspaceStatus')) el('workspaceStatus').textContent = 'You joined the company. The workspace will retry loading when you sign in again.';
+        }).then(function () {
+          loadMembers(true);
+          if (typeof window.qlReloadProfile === 'function') window.qlReloadProfile();
+          return joinedCompanyId;
+        });
+      });
+    };
 
     joinBtn.addEventListener('click', function () {
       var u = user(), d = store();
@@ -2942,56 +3086,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
       if (!d) return say('The workspace is still starting up. Try again in a moment.');
       var entered = (codeInput && codeInput.value || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
       if (!entered) return say('Paste the invitation code you were given.');
-      var ref = d.collection('invites').doc(entered);
-      say('Checking the code\u2026', true);
-      ref.get().then(function (snap) {
-        if (!snap.exists) {
-          throw failure('That invitation code does not exist. Check it and try again.',
-            'رمز الدعوة غير موجود. تحقق منه وحاول مرة أخرى.');
-        }
-        var inv = snap.data();
-        return d.collection('users').doc(u.uid).get().then(function (mineDoc) {
-          var mineData = mineDoc.exists ? mineDoc.data() : {};
-          if (mineData.companyId && inv.companyId && mineData.companyId === inv.companyId) {
-            throw failure('You are already a member of this company workspace, so there is nothing to join.',
-              'أنت عضو بالفعل في مساحة عمل هذه الشركة، فلا حاجة للانضمام.');
-          }
-          if (inv.used) {
-            return usedBy(d, inv).then(function (who) {
-              if (who) {
-                throw failure('That invitation code was already used by ' + who + '. Ask the owner for a new code.',
-                  'رمز الدعوة هذا استخدمه ' + who + ' من قبل. اطلب من مالك الشركة رمزًا جديدًا.');
-              }
-              throw failure('That invitation code has already been used. Ask the owner for a new code.',
-                'رمز الدعوة هذا استخدم من قبل. اطلب من مالك الشركة رمزًا جديدًا.');
-            });
-          }
-          var invited = String(inv.invitedEmail || '').toLowerCase();
-          var mine = String(u.email || '').toLowerCase();
-          if (invited && invited !== mine) {
-            throw failure('This code was issued to ' + inv.invitedEmail + '. Sign in with that address to join.',
-              'صدر هذا الرمز إلى ' + inv.invitedEmail + '. سجّل الدخول بهذا العنوان للانضمام.');
-          }
-          var exp = null;
-          try { exp = inv.expiresAt && inv.expiresAt.toDate ? inv.expiresAt.toDate() : (inv.expiresAt ? new Date(inv.expiresAt) : null); } catch (e) {}
-          if (exp && exp.getTime() < Date.now()) {
-            throw failure('That invitation code has expired. Ask the owner for a new code.',
-              'انتهت صلاحية رمز الدعوة. اطلب من مالك الشركة رمزًا جديدًا.');
-          }
-          return d.collection('users').doc(u.uid).set({
-            companyId: inv.companyId, role: 'member', inviteCode: entered,
-            displayName: u.displayName || inv.invitedEmail || u.email, email: u.email
-          }, { merge: true }).then(function () {
-            return ref.update({ used: true, usedBy: u.uid, usedAt: stamp() });
-          }).then(function () { return inv.companyId; });
-        });
-      }).then(function () {
+      say('Checking the code…', true);
+      window.qlJoinCompany(entered).then(function () {
         say('You joined the company workspace.', true, 'انضممت إلى مساحة عمل الشركة.');
-        loadMembers(true);
-        if (typeof loadCompanyWorkspace === 'function') return loadCompanyWorkspace(u);
-        return null;
-      }).then(function () {
-        if (typeof window.qlReloadProfile === 'function') window.qlReloadProfile();
       }).catch(function (e) {
         say((e && e.message) || 'Could not join that company. Nothing was changed.', false, e && e.ar);
       });
@@ -3012,30 +3109,32 @@ if(currentLanguage==='ar') applyLanguage('ar');
       else if (codeInput.parentNode) codeInput.parentNode.appendChild(codeOwnerNote);
       return codeOwnerNote;
     }
-    function showCodeOwner(email, used) {
+    function showCodeOwner(inv) {
       var note = ownerNote();
       if (!note) return;
-      if (!email) { note.style.display = 'none'; note.textContent = ''; return; }
+      if (!inv) { note.style.display = 'none'; note.textContent = ''; return; }
       note.style.display = '';
+      var count = Number(inv.useCount || (inv.used ? 1 : 0)) || 0;
+      if (inv.invitedEmail) {
+        note.textContent = isArabic()
+          ? 'هذا رمز قديم مخصص للبريد ' + inv.invitedEmail + (inv.used ? ' وقد استُخدم.' : '.')
+          : 'This older code is limited to ' + inv.invitedEmail + (inv.used ? ' and has already been used.' : '.');
+        return;
+      }
       if (isArabic()) {
-        note.textContent = used
-          ? 'هذا الرمز صادر إلى ' + email + ' واستُخدم بالفعل.'
-          : 'هذا الرمز صادر إلى ' + email + ' فقط.';
+        note.textContent = 'رمز مشترك، انضم به ' + count + ' من الأشخاص حتى الآن. يظل صالحًا حتى انتهاء الأيام السبعة.';
       } else {
-        note.textContent = used
-          ? 'This code was issued to ' + email + ' and has already been used.'
-          : 'This code was issued to ' + email + ' only.';
+        note.textContent = 'Shared code. ' + count + ' people have joined so far. It expires after 7 days.';
       }
     }
     function lookupCode() {
       var d = store();
       var code = (codeInput && codeInput.value || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
-      if (!d || code.length < 4) { showCodeOwner(''); return; }
+      if (!d || code.length < 4) { showCodeOwner(null); return; }
       d.collection('invites').doc(code).get().then(function (snap) {
-        if (!snap.exists) { showCodeOwner(''); return; }
-        var inv = snap.data();
-        showCodeOwner(inv.invitedEmail || '', !!inv.used);
-      }).catch(function () { showCodeOwner(''); });
+        if (!snap.exists) { showCodeOwner(null); return; }
+        showCodeOwner(snap.data() || {});
+      }).catch(function () { showCodeOwner(null); });
     }
     if (codeInput) {
       codeInput.addEventListener('change', lookupCode);
@@ -3657,6 +3756,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
       signinTitle: 'Sign In', signinLede: 'Use your company account to open your workspace.',
       signupTitle: 'Create Account', signupLede: 'Choose the name, email and password you will sign in with.',
       email: 'Email', password: 'Password', company: 'Name',
+      inviteCode: 'Invitation code (optional)', inviteHelp: 'Enter a code from your company to join its workspace.',
       forgot: 'Forgot Your Password?', signinButton: 'Sign In', signupButton: 'Create Account',
       guest: 'Continue as guest', helloTitle: 'Hello, Friend!',
       helloCopy: 'New to QuoteLens? Open a company workspace in a moment and compare every supplier offer in one place.',
@@ -3685,6 +3785,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
       signinTitle: 'تسجيل الدخول', signinLede: 'استخدم حساب شركتك لفتح مساحة العمل.',
       signupTitle: 'إنشاء حساب', signupLede: 'اختر الاسم والبريد وكلمة المرور التي ستسجّل بها الدخول.',
       email: 'البريد الإلكتروني', password: 'كلمة المرور', company: 'الاسم',
+      inviteCode: 'رمز الدعوة (اختياري)', inviteHelp: 'أدخل الرمز الذي أرسلته لك شركتك للانضمام إلى مساحة عملها.',
       forgot: 'نسيت كلمة المرور؟', signinButton: 'تسجيل الدخول', signupButton: 'إنشاء حساب',
       guest: 'المتابعة كزائر', helloTitle: 'أهلاً بك!',
       helloCopy: 'جديد على QuoteLens؟ افتح مساحة عمل لشركتك في لحظات وقارن كل عروض الموردين في مكان واحد.',
@@ -3912,7 +4013,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
       if (cloudUser()) { clearReconnect(); return; }
       showReconnect();
       // The SDK has had its chance: no user means the cached account no longer exists.
-      if (sdkReady() && Date.now() - started > 6000) {
+      if (sdkReady() && !localSession() && Date.now() - started > 6000) {
         endCachedSession(t('sessionEnded'));
       }
     }, 1000);
@@ -3922,6 +4023,21 @@ if(currentLanguage==='ar') applyLanguage('ar');
   function cloudUser() {
     try { if (window.firebase && firebase.apps && firebase.apps.length) return firebase.auth().currentUser; } catch (e) {}
     return null;
+  }
+
+  // An account kept in this browser is a real session too. The app signs people in two ways:
+  // a Firebase account, and its own browser account (QLAuth). Only the first one used to be
+  // checked at start-up, so anyone on a browser account was sent back to the sign-in form on
+  // every reload even though their session was alive and valid.
+  function localSession() {
+    try {
+      if (typeof QLAuth === 'undefined' || !QLAuth.current) return null;
+      return QLAuth.current() || null;
+    } catch (e) { return null; }
+  }
+
+  function anySession() {
+    return cloudUser() || localSession();
   }
 
   function signedInNow() {
@@ -4022,6 +4138,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     clearCreateErrors();
     var name = (el('loginName').value || '').trim();
     var email = (el('loginEmailNew').value || '').trim();
+    var inviteCode = (el('loginInviteCode') && el('loginInviteCode').value || '').trim().toUpperCase();
     var password = el('loginPasswordNew').value || '';
     var confirm = el('loginConfirm').value || '';
     var bad = false;
@@ -4034,13 +4151,26 @@ if(currentLanguage==='ar') applyLanguage('ar');
     else if (confirm !== password) { fieldError('loginConfirmError', 'loginConfirm', t('errConfirm')); bad = true; }
     if (bad) return;
 
-    handToSettings(email, password, name);
+    handToSettings(email, password, inviteCode ? '' : name);
+    if (el('loginInviteCode')) el('loginInviteCode').value = inviteCode;
     signupMsg(t('working'));
-    if (el('createAccountBtn')) el('createAccountBtn').click();
-    afterCreate(name, email);
+    var createButton = el('createAccountBtn');
+    var setup = createButton && typeof createButton.onclick === 'function'
+      ? createButton.onclick.call(createButton)
+      : false;
+    Promise.resolve(setup).then(function (created) {
+      if (created === false) {
+        var hint = (el('authMessage') && el('authMessage').textContent) || t('failed');
+        signupMsg(hint);
+        return;
+      }
+      afterCreate(name, email, !!inviteCode);
+    }).catch(function (error) {
+      signupMsg((error && error.message) || t('failed'));
+    });
   }
 
-  function afterCreate(name, email) {
+  function afterCreate(name, email, joiningCompany) {
     waitForSession(9000).then(function (ok) {
       if (ok) { setEntryChoice('account'); setGuestTab(false); rememberSession(cloudUser()); rememberWhenReady(); clearReconnect(); }
       if (!ok) {
@@ -4059,7 +4189,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
       saveProfileName(name);
       setTimeout(function () { saveProfileName(name); }, 2500);
       setTimeout(function () { saveProfileName(name); }, 6000);
-      if (carryMarked()) carryIntoAccount(name);
+      if (carryMarked() && !joiningCompany) carryIntoAccount(name);
+      else if (joiningCompany) endCarry();
       hideScreen();
     });
   }
@@ -4184,10 +4315,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
   }
 
   function decideEntry() {
-    if (cloudUser()) { setEntryChoice('account'); setGuestTab(false); hideRestoring(); return hideScreen(); }
-    // A browser account kept on this device is a session too: open the workspace for it
-    // instead of asking for the password again on every reload.
-    if (typeof QLAuth !== 'undefined' && QLAuth.current && QLAuth.current()) { setEntryChoice('account'); setGuestTab(false); hideRestoring(); return hideScreen(); }
+    if (anySession()) { setEntryChoice('account'); setGuestTab(false); hideRestoring(); return hideScreen(); }
     if (guestTab()) { hideRestoring(); return hideScreen(); }
     var cached = cachedAccount();
     if (cached) {
@@ -4211,14 +4339,14 @@ if(currentLanguage==='ar') applyLanguage('ar');
   decideEntry();
   [500, 1200, 2200, 3500, 5000, 7000, 9000, 12000].forEach(function (ms) {
     setTimeout(function () {
-      if (cloudUser()) { restoring = false; setEntryChoice('account'); setGuestTab(false); hideRestoring(); hideScreen(); }
+      if (anySession()) { restoring = false; setEntryChoice('account'); setGuestTab(false); hideRestoring(); hideScreen(); }
       else if (cachedAccount() && !guestTab()) {
         document.body.classList.add('ql-has-account');
         hideRestoring(); hideScreen(); watchReconnect();
       }
       else if (restoring && Date.now() - startedAt > 9000) {
         restoring = false; hideRestoring();
-        if (cachedAccount()) { hideScreen(); watchReconnect(); return; }
+        if (anySession() || cachedAccount()) { hideScreen(); watchReconnect(); return; }
         showScreen(); paintText(); signinMsg(t('restoreFailed'));
       }
     }, ms);
@@ -4227,14 +4355,15 @@ if(currentLanguage==='ar') applyLanguage('ar');
     try {
       firebase.auth().onAuthStateChanged(function (user) {
         if (user) { setEntryChoice('account'); setGuestTab(false); rememberSession(user); clearReconnect(); hideScreen(); return; }
+        if (localSession()) { setEntryChoice('account'); setGuestTab(false); hideRestoring(); hideScreen(); return; }
         if (cachedAccount() && sdkReady() && Date.now() - startedAt > 3000) {
           endCachedSession(t('sessionEnded'));
         }
       });
     } catch (e) {}
   }
-  setTimeout(function () { if (cloudUser()) hideScreen(); }, 4000);
-  setTimeout(function () { if (cloudUser()) hideScreen(); }, 8000);
+  setTimeout(function () { if (anySession()) hideScreen(); }, 4000);
+  setTimeout(function () { if (anySession()) hideScreen(); }, 8000);
   window.qlShowLogin = function () { setEntryChoice(''); setMode(false); showScreen(); paintText(); };
 })();
 
@@ -4365,7 +4494,6 @@ if(currentLanguage==='ar') applyLanguage('ar');
       el('profileRole').textContent = role === 'owner' ? 'OWNER \u00b7 ADMINISTRATOR'
         : role === 'member' ? 'MEMBER'
         : 'GUEST';
-      el('profileRole').style.display = '';
     }
     if (el('profileCompany')) {
       el('profileCompany').textContent = cache.company ? 'Workspace: ' + cache.company
@@ -4376,7 +4504,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     }
     if (el('profileModeBadge')) {
       // One label only: a browser account already carries the GUEST pill under the name.
-      el('profileModeBadge').textContent = user ? 'CLOUD ACCOUNT' : 'BROWSER ACCOUNT';
+      el('profileModeBadge').textContent = 'CLOUD ACCOUNT';
       el('profileModeBadge').style.display = account ? '' : 'none';
     }
     if (el('profileEditBtn')) el('profileEditBtn').style.display = '';
@@ -4402,10 +4530,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
       var local2 = session();
       var known = lastAccount();
       if ((local2 && local2.email) || known) {
-        // The picture and the name a browser account saved live in this browser, next to the
-        // quotations. Reading them back here is what makes the change survive a reload.
-        var savedProfile = readLocalProfile();
-        cache = { name: (known && known.name) || savedProfile.name || '', email: (local2 && local2.email) || (known && known.email) || '', photo: savedProfile.photo || '', role: 'owner', company: '' };
+        cache = { name: (known && known.name) || '', email: (local2 && local2.email) || (known && known.email) || '', photo: '', role: 'owner', company: '' };
         render();
         return Promise.resolve();
       }
@@ -4667,47 +4792,128 @@ if(currentLanguage==='ar') applyLanguage('ar');
   }
   function openDelete() {
     var pwField = el('deletePasswordInput') ? el('deletePasswordInput').closest('.field') : null;
-    if (pwField) pwField.style.display = firebaseUser() ? '' : 'none';
+    var user = firebaseUser();
+    var transferWrap = el('deleteTransferWrap');
+    var transferSelect = el('deleteTransferSelect');
+    if (pwField) pwField.style.display = user ? '' : 'none';
+    if (transferWrap) transferWrap.style.display = 'none';
+    if (transferSelect) transferSelect.innerHTML = '<option value="">Select a teammate</option>';
     if (el('deleteModal')) el('deleteModal').classList.add('show');
     if (el('deleteConfirmInput')) el('deleteConfirmInput').value = '';
     if (el('deletePasswordInput')) el('deletePasswordInput').value = '';
     deleteMsg('');
+    if (user) {
+      deleteMsg('Checking company ownership…');
+      loadDeleteOwnership(user).then(function (info) {
+        if (info.owner && info.others.length) {
+          if (transferWrap) transferWrap.style.display = '';
+          if (transferSelect) info.others.forEach(function (member) {
+            var option = document.createElement('option');
+            option.value = member.uid;
+            option.textContent = member.email || member.displayName || member.uid;
+            transferSelect.appendChild(option);
+          });
+          deleteMsg('Choose a teammate to keep the shared company workspace.');
+        } else if (info.owner) {
+          deleteMsg('You are the only company owner. The workspace and its data will be removed.');
+        } else {
+          deleteMsg('Your account will be removed. Shared company data will remain available to the team.');
+        }
+      }).catch(function (e) {
+        deleteMsg((e && e.message) || 'Could not check the company workspace. Nothing has been deleted.', 'err');
+      });
+    }
   }
   function closeDelete() {
     if (el('deleteModal')) el('deleteModal').classList.remove('show');
     if (el('deleteConfirmInput')) el('deleteConfirmInput').value = '';
     if (el('deletePasswordInput')) el('deletePasswordInput').value = '';
+    if (el('deleteTransferSelect')) el('deleteTransferSelect').value = '';
     deleteMsg('');
   }
   function deleteCollection(query) {
     return query.get().then(function (snap) {
-      return Promise.all(snap.docs.map(function (doc) { return ref_delete(doc.ref); }));
+      var docs = snap.docs;
+      var chain = Promise.resolve();
+      for (var i = 0; i < docs.length; i += 400) {
+        (function (chunk) {
+          chain = chain.then(function () {
+            var batch = db.batch();
+            chunk.forEach(function (doc) { batch.delete(doc.ref); });
+            return batch.commit();
+          });
+        })(docs.slice(i, i + 400));
+      }
+      return chain;
     });
   }
-  function ref_delete(ref) { return ref.delete(); }
-  function wipeAccountData(user) {
-    if (typeof db === 'undefined' || !db) return Promise.resolve();
+  function loadDeleteOwnership(user) {
+    if (typeof db === 'undefined' || !db) return Promise.reject(new Error('Cloud database is unavailable. Nothing has been deleted.'));
     var userRef = db.collection('users').doc(user.uid);
     return userRef.get().then(function (doc) {
-      var companyId = doc.exists ? doc.data().companyId : null;
-      var work = Promise.resolve();
-      if (companyId) {
-        work = deleteCollection(db.collection('companies').doc(companyId).collection('quotations'))
-          .then(function () { return deleteCollection(db.collection('companies').doc(companyId).collection('settings')); })
-          .then(function () { return db.collection('companies').doc(companyId).delete(); });
-      }
-      return work.then(function () { return userRef.delete(); });
+      var profile = doc.exists ? doc.data() : {};
+      var companyId = profile.companyId || null;
+      if (!companyId) return { profile: profile, companyId: null, companyRef: null, owner: false, others: [] };
+      var companyRef = db.collection('companies').doc(companyId);
+      return companyRef.get().then(function (companyDoc) {
+        if (!companyDoc.exists || companyDoc.data().ownerUid !== user.uid) {
+          return { profile: profile, companyId: companyId, companyRef: companyRef, owner: false, others: [] };
+        }
+        return db.collection('users').where('companyId', '==', companyId).get().then(function (members) {
+          var others = members.docs.filter(function (member) { return member.id !== user.uid; }).map(function (member) {
+            var data = member.data() || {};
+            return { uid: member.id, email: data.email || '', displayName: data.displayName || '' };
+          });
+          return { profile: profile, companyId: companyId, companyRef: companyRef, owner: true, others: others };
+        });
+      });
     });
   }
-  function finishDelete() {
+  function wipeAccountData(user, transferUid) {
+    return loadDeleteOwnership(user).then(function (info) {
+      var userRef = db.collection('users').doc(user.uid);
+      var historyQuery = userRef.collection('history');
+      var ownInvites = db.collection('invites').where('createdBy', '==', user.uid);
+      var successor = info.owner && info.others.length
+        ? info.others.filter(function (member) { return member.uid === transferUid; })[0]
+        : null;
+      if (info.owner && info.others.length && !successor) {
+        throw new Error('Choose a teammate to receive company ownership. Nothing has been deleted.');
+      }
+      return deleteCollection(historyQuery).then(function () {
+        return deleteCollection(ownInvites);
+      }).then(function () {
+        if (info.owner && info.others.length) {
+          var batch = db.batch();
+          batch.update(info.companyRef, { ownerUid: successor.uid });
+          batch.update(db.collection('users').doc(successor.uid), { role: 'owner' });
+          batch.delete(userRef);
+          return batch.commit();
+        }
+        if (info.owner && info.companyId) {
+          return deleteCollection(db.collection('companies').doc(info.companyId).collection('quotations'))
+            .then(function () { return deleteCollection(db.collection('companies').doc(info.companyId).collection('settings')); })
+            .then(function () { return deleteCollection(db.collection('invites').where('companyId', '==', info.companyId)); })
+            .then(function () { return info.companyRef.delete(); })
+            .then(function () { return userRef.delete(); });
+        }
+        return userRef.delete();
+      });
+    });
+  }
+  function finishDelete(uid, firebaseAccount) {
     try {
       localStorage.removeItem('ql_entry');
+      localStorage.removeItem('ql_last_account');
+      localStorage.removeItem('ql_session_account');
       localStorage.removeItem('ql_profile_name');
       localStorage.removeItem('ql_profile_photo');
-      localStorage.removeItem('quotelens_quotes_v2');
-      Object.keys(localStorage).forEach(function (key) {
-        if (/^quotelens_quotes_v2_/.test(key)) localStorage.removeItem(key);
-      });
+      if (uid) {
+        ['quotelens_quotes_v2', 'quotelens_settings_v2', 'ql_company_name'].forEach(function (base) {
+          localStorage.removeItem(base + (firebaseAccount ? ':fb:' : ':u:') + uid);
+        });
+        localStorage.removeItem('ql:v1:history:' + uid);
+      }
     } catch (e) {}
     closeDelete();
     cache = { name: '', email: '', photo: '' };
@@ -4720,23 +4926,27 @@ if(currentLanguage==='ar') applyLanguage('ar');
     if (typed !== 'DELETE') return deleteMsg('Type DELETE in the box to confirm. Nothing has been deleted.');
     var user = firebaseUser();
     if (!user) {
-      deleteMsg('Clearing this browser\u2026');
       try {
-        if (typeof QLAuth !== 'undefined' && QLAuth.signOut) QLAuth.signOut();
-      } catch (e) {}
-      finishDelete();
+        var local = session();
+        if (!local || !QLAuth.deleteCurrentAccount || !QLAuth.deleteCurrentAccount()) {
+          return deleteMsg('No active account was found. Nothing has been deleted.', 'err');
+        }
+        finishDelete(local.userId, false);
+      } catch (e) { deleteMsg((e && e.message) || 'Could not delete this browser account.', 'err'); }
       return;
     }
+    if (typeof db === 'undefined' || !db) return deleteMsg('Cloud database is unavailable. Nothing has been deleted.', 'err');
     if (!password) return deleteMsg('Enter your password so Firebase can verify it is you.');
+    var transferUid = el('deleteTransferSelect') ? el('deleteTransferSelect').value : '';
     deleteMsg('Checking your password\u2026');
     firebase.auth().signInWithEmailAndPassword(user.email, password).then(function () {
-      deleteMsg('Deleting your data\u2026');
-      return wipeAccountData(user).then(function () {
+      deleteMsg('Safely updating company ownership and removing personal data\u2026');
+      return wipeAccountData(user, transferUid).then(function () {
         deleteMsg('Removing the account\u2026');
         return firebase.auth().currentUser.delete();
       });
     }).then(function () {
-      finishDelete();
+      finishDelete(user.uid, true);
     }).catch(function (e) {
       var code = (e && e.code) || '';
       if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
@@ -5255,6 +5465,219 @@ if(currentLanguage==='ar') applyLanguage('ar');
 })();
 </script>
 <script>
+/* QuoteLens: activity history for every user.
+ *
+ * Cloud mode (Firebase Auth + Firestore): append-only events under users/{uid}/history,
+ * readable only by that account (see firestore.rules).
+ * Local/browser mode: the same events are kept in this browser under the account's own
+ * namespace so the History page works before Firebase is connected.
+ */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX_LOCAL = 100;
+
+  var LABELS = {
+    account_created: ['Account created', 'إنشاء الحساب'],
+    sign_in: ['Signed in', 'تسجيل الدخول'],
+    company_created: ['Company workspace created', 'إنشاء مساحة عمل الشركة'],
+    quotation_added: ['Quotation added', 'إضافة عرض سعر'],
+    quotations_imported: ['Quotations imported', 'استيراد عروض أسعار'],
+    quotation_deleted: ['Quotation deleted', 'حذف عرض سعر'],
+    requirement_saved: ['Requirement saved', 'حفظ متطلبات القرار'],
+    weights_updated: ['Weights updated', 'تحديث أوزان القرار'],
+    settings_updated: ['Settings updated', 'تحديث الإعدادات'],
+    report_exported: ['Report exported', 'تصدير تقرير'],
+    invite_created: ['Invitation created', 'إصدار دعوة'],
+    company_joined: ['Joined company workspace', 'الانضمام لمساحة عمل الشركة'],
+    quotations_cleared: ['Quotations cleared', 'مسح عروض الأسعار'],
+  };
+
+  function isArabic() { return document.documentElement.lang === 'ar'; }
+  function label(action) {
+    var pair = LABELS[action] || [action, action];
+    return isArabic() ? pair[1] : pair[0];
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function localKey() {
+    var uid = 'guest';
+    try {
+      if (window.QLAuth && typeof window.QLAuth.current === 'function') {
+        var session = window.QLAuth.current();
+        if (session && session.userId) uid = session.userId;
+      }
+    } catch (e) {}
+    return 'ql:v1:history:' + uid;
+  }
+  function cloudReady() {
+    try {
+      return !!(window.db && window.currentUser && window.firebase && window.db.collection);
+    } catch (e) { return false; }
+  }
+  function localEntries() {
+    try {
+      var parsed = JSON.parse(localStorage.getItem(localKey()) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
+
+  function log(action, detail) {
+    var entry = {
+      action: String(action || 'event'),
+      detail: detail == null ? '' : String(detail).slice(0, 240),
+      at: new Date().toISOString(),
+    };
+    if (cloudReady()) {
+      try {
+        window.db.collection('users').doc(window.currentUser.uid).collection('history').add({
+          action: entry.action,
+          detail: entry.detail,
+          uid: window.currentUser.uid,
+          email: window.currentUser.email || '',
+          companyId: typeof window.companyId === 'undefined' ? null : window.companyId,
+          at: window.firebase.firestore.FieldValue.serverTimestamp(),
+        }).catch(function () { appendLocal(action, entry.detail, entry.at); });
+        return;
+      } catch (e) {}
+    }
+    appendLocal(action, entry.detail, entry.at);
+  }
+
+  function appendLocal(action, detail, at) {
+    try {
+      var list = localEntries();
+      list.push({ action: action, detail: detail, at: at });
+      localStorage.setItem(localKey(), JSON.stringify(list.slice(-MAX_LOCAL)));
+    } catch (e) {}
+  }
+
+  function formatDate(value) {
+    var d = null;
+    try {
+      if (value && typeof value.toDate === 'function') d = value.toDate();
+      else if (value instanceof Date) d = value;
+      else if (typeof value === 'string') d = new Date(value);
+      else if (typeof value === 'number') d = new Date(value);
+    } catch (e) {}
+    if (!d || isNaN(d.getTime())) return '';
+    try {
+      return d.toLocaleString(isArabic() ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+    } catch (e) { return d.toISOString(); }
+  }
+
+  function renderRows(entries) {
+    var body = $('historyRows');
+    var empty = $('historyEmpty');
+    if (!body) return;
+    entries.sort(function (a, b) {
+      var ta = a.at && a.at.toDate ? a.at.toDate().getTime() : new Date(a.at || 0).getTime();
+      var tb = b.at && b.at.toDate ? b.at.toDate().getTime() : new Date(b.at || 0).getTime();
+      return (isNaN(tb) ? 0 : tb) - (isNaN(ta) ? 0 : ta);
+    });
+    body.innerHTML = entries.slice(0, 60).map(function (e) {
+      return '<tr><td>' + esc(formatDate(e.at)) + '</td><td><b>' + esc(label(e.action)) + '</b></td><td>' + esc(e.detail || '') + '</td></tr>';
+    }).join('');
+    if (empty) empty.style.display = entries.length ? 'none' : '';
+  }
+
+  function renderHistory() {
+    if (cloudReady()) {
+      try {
+        window.db.collection('users').doc(window.currentUser.uid).collection('history')
+          .orderBy('at', 'desc').limit(60).get()
+          .then(function (snap) { renderRows(snap.docs.map(function (d) { return d.data(); })); })
+          .catch(function () { renderRows(localEntries()); });
+        return;
+      } catch (e) {}
+    }
+    renderRows(localEntries());
+  }
+  window.qlLogHistory = log;
+  window.qlRenderHistory = renderHistory;
+
+  // ---- event hooks -------------------------------------------------------------------
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!btn) return;
+    var id = btn.id;
+    if (id === 'historyRefresh') { renderHistory(); return; }
+    if (id === 'orSaveRequirement') setTimeout(function () { log('requirement_saved', $('or_req_itemName') ? $('or_req_itemName').value : ''); }, 80);
+    else if (id === 'orApplyWeights') setTimeout(function () { log('weights_updated'); }, 80);
+    else if (id === 'saveSettings') setTimeout(function () { log('settings_updated', $('companyNameInput') ? $('companyNameInput').value : ''); }, 80);
+    else if (id === 'clearData') setTimeout(function () { log('quotations_cleared'); }, 80);
+    else if (id === 'exportCsv') log('report_exported', 'CSV');
+    else if (id === 'exportExcel') log('report_exported', 'Excel');
+    else if (id === 'exportRanking') log('report_exported', 'Ranking CSV');
+    else if (id === 'createInviteBtn') setTimeout(function () { log('invite_created', 'shared code'); }, 500);
+    else if (id === 'redeemInviteBtn') setTimeout(function () { log('company_joined'); }, 800);
+    else if (id === 'createAccountBtn') {
+      setTimeout(function () {
+        var u = null;
+        try { u = window.firebase && window.firebase.auth ? window.firebase.auth().currentUser : null; } catch (err) {}
+        if (u) {
+          var created = u.metadata && u.metadata.creationTime ? Date.now() - new Date(u.metadata.creationTime).getTime() : Infinity;
+          if (created < 180000) {
+            log('account_created', u.email || '');
+            log('company_created', $('authCompanyName') ? $('authCompanyName').value : '');
+          } else log('sign_in', u.email || '');
+        } else if (window.QLAuth && window.QLAuth.current()) {
+          log('account_created', (window.QLAuth.current() || {}).email || '');
+        }
+      }, 1600);
+    } else if (id === 'signInBtn') {
+      setTimeout(function () {
+        var u = null;
+        try { u = window.firebase && window.firebase.auth ? window.firebase.auth().currentUser : null; } catch (err) {}
+        if (u) log('sign_in', u.email || '');
+        else if (window.QLAuth && window.QLAuth.current()) log('sign_in', (window.QLAuth.current() || {}).email || '');
+      }, 1200);
+    }
+  }, true);
+
+  document.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'quoteForm') {
+      setTimeout(function () {
+        var f = e.target;
+        var supplier = f.elements.supplier ? String(f.elements.supplier.value || '').trim() : '';
+        var product = f.elements.product ? String(f.elements.product.value || '').trim() : '';
+        if (supplier && product) log('quotation_added', supplier + ' · ' + product);
+      }, 60);
+    }
+  }, true);
+
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'fileInput') {
+      setTimeout(function () {
+        var msg = $('importMsg');
+        if (msg && /^Imported/i.test(msg.textContent || '')) log('quotations_imported', msg.textContent.trim());
+      }, 400);
+    }
+  }, true);
+
+  if (typeof window.deleteQuote === 'function') {
+    var originalDelete = window.deleteQuote;
+    window.deleteQuote = function (id) {
+      var target = null;
+      try {
+        var all = typeof quotes !== 'undefined' ? quotes : [];
+        for (var i = 0; i < all.length; i++) if (String(all[i].id) === String(id)) target = all[i];
+      } catch (err) {}
+      var result = originalDelete.apply(this, arguments);
+      log('quotation_deleted', target ? ((target.supplier || '') + ' · ' + (target.product || '')) : String(id));
+      return result;
+    };
+  }
+
+  document.addEventListener('click', function () { setTimeout(function () { renderHistory(); }, 150); }, false);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderHistory);
+  else renderHistory();
+})();
+</script>
+<script>
 /* QuoteLens: full Arabic coverage.
  *
  * The design ships a small English-to-Arabic dictionary that only reaches leaf elements with a
@@ -5516,7 +5939,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
  "Create the first company owner account, then invite teammates from Company team access.": "أنشئ حساب مالك الشركة الأول، ثم ادعُ زملاءك من وصول فريق الشركة.",
  "Cloud database: signed out. Local browser data remains available.": "قاعدة البيانات السحابية: غير مسجل الدخول. بيانات المتصفح المحلية متاحة.",
  "Company team access": "وصول فريق الشركة",
- "The company owner can generate a one-time invitation code for a teammate. The teammate signs in with their own email, then redeems the code to join this company workspace.": "يمكن لمالك الشركة إنشاء رمز دعوة لمرة واحدة لزميل. يسجّل الزميل الدخول ببريده ثم يستخدم الرمز للانضمام إلى مساحة عمل الشركة.",
+ "Create one reusable invitation code without entering teammate emails. Anyone with the code and a QuoteLens account can join for 7 days.": "أنشئ رمز دعوة مشتركًا دون إدخال عناوين بريد الزملاء. يستطيع أي شخص لديه الرمز وحساب QuoteLens الانضمام خلال 7 أيام.",
+ "A shared invitation code stays active for 7 days and can be used by multiple teammates.": "يظل رمز الدعوة المشترك صالحًا 7 أيام ويمكن لعدة زملاء استخدامه.",
+ "Teammates join with a shared invitation code. ": "ينضم الزملاء باستخدام رمز دعوة مشترك. ",
  "Teammate email": "بريد الزميل",
  "Invitation code": "رمز الدعوة",
  "Generate invite": "إنشاء دعوة",
@@ -5560,7 +5985,6 @@ if(currentLanguage==='ar') applyLanguage('ar');
  "Code copied.": "تم نسخ الكود.",
  "Enter your teammate’s email first. The code only works for that address.": "أدخل بريد زميلك أولًا. الرمز يعمل لهذا العنوان فقط.",
  "That email address does not look right.": "هذا البريد الإلكتروني لا يبدو صحيحًا.",
- "Generate a code and share it with your teammate. Each code works once and expires in 7 days.": "أنشئ رمزًا وشاركه مع زميلك. يعمل كل رمز مرة واحدة وينتهي خلال 7 أيام.",
  "Generate a code first.": "أنشئ رمزًا أولًا.",
  "Generating a code…": "جارٍ إنشاء الرمز…",
  "Checking the code…": "جارٍ التحقق من الرمز…",
