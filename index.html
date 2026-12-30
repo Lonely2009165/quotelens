@@ -2182,23 +2182,100 @@ if(currentLanguage==='ar') applyLanguage('ar');
     });
   }
 
-  if (el('signInBtn')) el('signInBtn').onclick = function () {
-    ensureLocalPersistence();
-    if (!signedIn()) return localSignIn();
+  // Firebase speaks in codes. People need a sentence, and it must say which of the two
+  // things went wrong: no cloud account for this email, or the wrong password for one.
+  function plainAuthError(text) {
+    var raw = String(text || '');
+    if (/user-not-found/i.test(raw)) return 'There is no cloud account for this email yet. Use Create account to open one.';
+    if (/wrong-password/i.test(raw)) return 'That password is not right for this cloud account. Try again, or use Forgot your password.';
+    if (/invalid-credential|invalid-login-credentials/i.test(raw)) return 'That email and password do not match a cloud account. If you have not opened one yet, use Create account instead.';
+    if (/too-many-requests/i.test(raw)) return 'Too many attempts. Wait a minute, then try again.';
+    if (/network/i.test(raw)) return 'The network is not reachable right now. A browser account on this device still signs in.';
+    return '';
+  }
+
+  // The cloud path, used only when this device has no browser account for the email.
+  function signInWithCloud(email) {
     return Promise.resolve(firebaseSignIn && firebaseSignIn())
-      .then(function () { return waitForCompany(3500); })
+      .then(function () { return waitForCompany(3000); })
       .then(function (ok) {
-        if (ok) { adoptBrowserData(el('authEmail') ? el('authEmail').value : ''); return null; }
+        if (ok) { adoptBrowserData(email); return null; }
         try { if (window.firebase && firebase.auth().currentUser) { keepAccountNoLocalCopy(); return null; } } catch (e) {}
         var am = el('authMessage');
         var text = am ? (am.textContent || '') : '';
-        // An account that only ever lived in this browser has no Firebase user yet:
-        // it still signs in locally, with all of its quotations.
-        if (browserAccountExists(el('authEmail') ? el('authEmail').value : '')) return localSignIn();
-        if (/credential|password|network|too many|no user record/i.test(text)) return null;
-        firestoreUnusable(NO_DATABASE);
-        return localSignIn();
+        if (!/credential|password|network|too many|no user record/i.test(text)) {
+          firestoreUnusable(NO_DATABASE);
+          return localSignIn();
+        }
+        var plain = plainAuthError(text);
+        if (plain && am) am.textContent = plain;
+        return null;
       });
+  }
+
+  // A browser account becomes a cloud account with the same email and password, keeping its
+  // company name and its quotations. It runs after the local sign-in has already succeeded,
+  // so a failure here never keeps the user out of their own work.
+  function upgradeBrowserAccount(email, password, session) {
+    try {
+      if (!window.firebase || !firebase.apps || !firebase.apps.length || !firebaseReady || !db) return Promise.resolve(false);
+    } catch (e) { return Promise.resolve(false); }
+    var auth = firebase.auth();
+    return auth.signInWithEmailAndPassword(email, password).catch(function (e) {
+      var code = String((e && e.code) || '');
+      if (!/user-not-found|invalid-credential|invalid-login|wrong-password/i.test(code)) throw e;
+      return auth.createUserWithEmailAndPassword(email, password).then(function (cred) {
+        var company = (session && session.company) || '';
+        try { company = company || localStorage.getItem(dataKey('ql_company_name')) || ''; } catch (e2) {}
+        company = company || (email.split('@')[0] + ' workspace');
+        var uid = cred.user.uid;
+        var ref = db.collection('companies').doc();
+        return ref.set({ name: company, ownerUid: uid, createdAt: firebase.firestore.FieldValue.serverTimestamp(), status: 'active' })
+          .then(function () {
+            return db.collection('users').doc(uid).set({
+              companyId: ref.id, role: 'owner', displayName: company, email: email,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          })
+          .then(function () {
+            try { companyId = ref.id; } catch (e3) {}
+            // The new workspace is empty, so the quotations this browser account already holds
+            // stay in view and are pushed to the cloud workspace. Nothing is overwritten: this
+            // branch only runs for a workspace that was just created.
+            var keep = function () {
+              try {
+                var mine = loadQuotes();
+                if (mine && mine.length) { quotes = mine; if (typeof render === 'function') render(); save(); }
+              } catch (e4) {}
+            };
+            keep();
+            setTimeout(keep, 2500);
+            setTimeout(keep, 6000);
+            return loadCompanyWorkspace(cred.user).then(keep, keep);
+          })
+          .then(function () {
+            say('This browser account is now a cloud account as well. The same email and password sign in on any device.');
+            return true;
+          });
+      });
+    }).catch(function () { return false; });
+  }
+
+  if (el('signInBtn')) el('signInBtn').onclick = function () {
+    ensureLocalPersistence();
+    var email = el('authEmail') ? (el('authEmail').value || '').trim() : '';
+    var password = el('authPassword') ? (el('authPassword').value || '') : '';
+    // A browser account on this device comes first: no Firebase round-trip, no credential
+    // error, and it works on a slow connection.
+    if (browserAccountExists(email)) {
+      return QLAuth.signIn(email, password).then(function (session) {
+        afterSignIn(session);
+        say('Signed in as ' + session.email + '.');
+        upgradeBrowserAccount(email, password, session);
+        return null;
+      }).catch(function () { return signInWithCloud(email); });
+    }
+    return signInWithCloud(email);
   };
 
   if (el('createAccountBtn')) el('createAccountBtn').onclick = function () {
