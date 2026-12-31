@@ -1,6 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="ql-build" content="f83da355a5ad"><meta name="ql-built" content="2026-12-30T18:41:03Z"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>
+<script>
+/* Chart.js is only needed once there is something to draw. Loading it up front
+ * delayed the first paint on a slow connection, so it loads on first use. */
+(function () {
+  var pending = null;
+  window.qlEnsureChart = function () {
+    if (window.Chart) return Promise.resolve(true);
+    if (pending) return pending;
+    pending = new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+      s.onload = function () { resolve(true); };
+      s.onerror = function () { resolve(false); };
+      document.head.appendChild(s);
+    }).then(function (ok) {
+      if (ok) { try { if (typeof render === 'function') render(); } catch (e) {} }
+      return ok;
+    });
+    return pending;
+  };
+})();
+</script>
+<head><meta name="ql-build" content="7df3bdf2e61f"><meta name="ql-built" content="2026-12-31T04:45:18Z"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>
 /* One fixed link. The HTML is served with a short max-age by the host, so a browser can hold an
  * older copy; this check asks for the current file without the cache and, when the build id has
  * moved on, reloads through a one-time cache-busting query that is stripped from the address bar
@@ -30,28 +52,6 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuoteLens | Smart Procurement</title>
 
-<script>
-/* Chart.js is only needed once there is something to draw. Loading it up front
- * delayed the first paint on a slow connection, so it loads on first use. */
-(function () {
-  var pending = null;
-  window.qlEnsureChart = function () {
-    if (window.Chart) return Promise.resolve(true);
-    if (pending) return pending;
-    pending = new Promise(function (resolve) {
-      var s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/chart.js';
-      s.onload = function () { resolve(true); };
-      s.onerror = function () { resolve(false); };
-      document.head.appendChild(s);
-    }).then(function (ok) {
-      if (ok) { try { if (typeof render === 'function') render(); } catch (e) {} }
-      return ok;
-    });
-    return pending;
-  };
-})();
-</script>
 <style>
 :root{--navy:#14243d;--blue:#3567e8;--ink:#17243a;--muted:#718096;--line:#e8edf5;--bg:#f4f7fc;--mint:#e8f7f1}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,Arial,sans-serif}
@@ -812,9 +812,9 @@ body.dark .ql-auth-brand small{color:var(--muted)}
         <span class="ql-auth-error" id="loginEmailError"></span>
       </div>
       <div class="ql-auth-field">
-        <label for="loginInviteCode" data-i18n="inviteCode">Invitation code (optional)</label>
-        <input id="loginInviteCode" type="text" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
-        <span class="ql-auth-help" data-i18n="inviteHelp">Enter a code from your company to join its workspace.</span>
+        <label for="loginInviteCode" data-i18n="inviteCode">Invitation link or code (optional)</label>
+        <input id="loginInviteCode" type="text" placeholder="Paste invitation link or code" autocomplete="off" spellcheck="false">
+        <span class="ql-auth-help" data-i18n="inviteHelp">Paste the invitation link or its 12-character code to join the company workspace.</span>
       </div>
       <div class="ql-auth-field">
         <label for="loginPasswordNew" data-i18n="password">Password</label>
@@ -1120,7 +1120,7 @@ body.dark .profile-danger{border-color:#5a2b33}
   </div>
 </div>
 
-<section class="page" id="settings"><div class="grid two"><div class="card"><h3>Workspace settings</h3><p class="small">Personalize your workspace and account.</p><div class="field" style="margin-top:16px"><label>Company / workspace name</label><input id="companyNameInput" class="control" placeholder="e.g. Nile Manufacturing"></div><div class="field" style="margin-top:12px"><label>Workspace / manager name</label><input id="managerInput" class="control" placeholder="Procurement Manager"></div><button id="saveSettings" class="btn" style="margin-top:12px">Save settings</button><p id="settingsMsg" class="small"></p><div class="section-head"><h2>Appearance</h2></div><p class="small">Choose the theme that works best for you.</p><button class="btn soft" id="settingsThemeToggle">☾ Switch light / dark mode</button></div><div class="card"><h3>Data management</h3><p class="small">Your quotations are saved with your account and come back when you sign in again on another device.</p><p class="small">Clearing removes the quotations from this account. Your account and profile stay as they are.</p><button id="clearData" class="btn danger" style="margin-top:14px">Clear all saved quotations</button></div></div><div class="card" id="firebaseCard" style="margin-top:17px;display:none"><div class="row"><div><h3>Firebase connection</h3><p class="small">Connect this workspace to Firebase to share it across devices. Accounts, sign-in and passwords live on the profile page.</p></div><span class="pill warn" id="firebaseBadge">NOT CONNECTED</span></div><div class="auth-status" id="firebaseStatus">Firebase is not configured. Local workspace mode is active.</div><div class="field"><label>Firebase Web App configuration (JSON)</label><textarea id="firebaseConfig" class="control" rows="5" placeholder='Paste your Firebase web app config JSON here'></textarea></div><button class="btn" id="connectFirebase" style="margin-top:10px">Connect Firebase</button><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><div id="legacyAuth" style="display:none"><div class="firebase-grid"><div class="field wide"><label>Company name (required when creating a new company account)</label><input id="authCompanyName" class="control" placeholder="Company legal or trading name"></div><div class="field"><label>Email address</label><input id="authEmail" class="control" type="email" placeholder="name@company.com" autocomplete="username"></div><div class="field"><label>Password</label><input id="authPassword" class="control" type="password" placeholder="Password" autocomplete="current-password"></div><div><button class="btn" id="signInBtn">Sign in</button> <button class="btn soft" id="createAccountBtn">Create account</button></div><div><button class="btn ghost" id="signOutBtn">Sign out</button> <button class="btn ghost" id="togglePasswordBtn" type="button">Show password</button></div><div class="field"><label>New password <small>(password reset only)</small></label><input id="authNewPassword" class="control" type="password" placeholder="New password" autocomplete="new-password"></div><div class="field"><label>Recovery code <small>(password reset only)</small></label><input id="authRecoveryCode" class="control" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div><button class="btn ghost" id="resetPasswordBtn" type="button">Reset password</button></div><p class="small muted" id="recoveryHint">A recovery code is shown once when an account is created here. Save it: it is the only way back in if the password is lost.</p></div></div><p class="small muted" id="authMessage">Connect Firebase, then create the first company owner account. Additional employee invitations require the secure Cloud Functions workflow included in this ZIP.</p><div class="auth-status" id="cloudDataStatus">Cloud database: not connected. Local browser storage is active.</div><p class="small muted">Account security note: locking this workspace is a local screen lock. Disabling or deleting a Firebase user account requires authorized administrator permissions and is not performed from this page.</p></div><div class="card" style="margin-top:17px"><h3>Analysis engine</h3><p class="small">Every figure comes from a deterministic operations-research model: mandatory requirement rules, min-max normalisation, weighted multi-criteria scoring, sensitivity analysis and an integer purchase-quantity model. Firebase Authentication manages sign-in and Cloud Firestore stores each company workspace after setup; no AI model, no machine learning and no external price feed are involved.</p><div class="notice" style="margin-top:13px">Connection status: <b>Local quotation storage.</b> This version does not claim to use live supplier, competitor or market data.</div></div></section><section class="page" id="team"><div class="page-intro"><div><span class="step-label">COMPANY TEAM</span><h2>Who works with you.</h2><p>Invite teammates to this company workspace, and see everyone who is already in it.</p></div></div><div class="card" style="margin-top:17px"><h3>Company team access</h3><p class="small">Create one reusable invitation code without entering teammate emails. Anyone with the code and a QuoteLens account can join for 7 days.</p><div class="firebase-grid" style="margin-top:14px"><div class="field"><label>Invitation code</label><input id="inviteCode" class="control" placeholder="Paste invitation code"></div><div><button class="btn" id="createInviteBtn">Generate invite</button></div><div><button class="btn soft" id="redeemInviteBtn">Join company</button></div></div><p class="small muted" id="teamMessage">A shared invitation code stays active for 7 days and can be used by multiple teammates.</p></div></section>
+<section class="page" id="settings"><div class="grid two"><div class="card"><h3>Workspace settings</h3><p class="small">Personalize your workspace and account.</p><div class="field" style="margin-top:16px"><label>Company / workspace name</label><input id="companyNameInput" class="control" placeholder="e.g. Nile Manufacturing"></div><div class="field" style="margin-top:12px"><label>Workspace / manager name</label><input id="managerInput" class="control" placeholder="Procurement Manager"></div><button id="saveSettings" class="btn" style="margin-top:12px">Save settings</button><p id="settingsMsg" class="small"></p><div class="section-head"><h2>Appearance</h2></div><p class="small">Choose the theme that works best for you.</p><button class="btn soft" id="settingsThemeToggle">☾ Switch light / dark mode</button></div><div class="card"><h3>Data management</h3><p class="small">Your quotations are saved with your account and come back when you sign in again on another device.</p><p class="small">Clearing removes the quotations from this account. Your account and profile stay as they are.</p><button id="clearData" class="btn danger" style="margin-top:14px">Clear all saved quotations</button></div></div><div class="card" id="firebaseCard" style="margin-top:17px;display:none"><div class="row"><div><h3>Firebase connection</h3><p class="small">Connect this workspace to Firebase to share it across devices. Accounts, sign-in and passwords live on the profile page.</p></div><span class="pill warn" id="firebaseBadge">NOT CONNECTED</span></div><div class="auth-status" id="firebaseStatus">Firebase is not configured. Local workspace mode is active.</div><div class="field"><label>Firebase Web App configuration (JSON)</label><textarea id="firebaseConfig" class="control" rows="5" placeholder='Paste your Firebase web app config JSON here'></textarea></div><button class="btn" id="connectFirebase" style="margin-top:10px">Connect Firebase</button><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><div id="legacyAuth" style="display:none"><div class="firebase-grid"><div class="field wide"><label>Company name (required when creating a new company account)</label><input id="authCompanyName" class="control" placeholder="Company legal or trading name"></div><div class="field"><label>Email address</label><input id="authEmail" class="control" type="email" placeholder="name@company.com" autocomplete="username"></div><div class="field"><label>Password</label><input id="authPassword" class="control" type="password" placeholder="Password" autocomplete="current-password"></div><div><button class="btn" id="signInBtn">Sign in</button> <button class="btn soft" id="createAccountBtn">Create account</button></div><div><button class="btn ghost" id="signOutBtn">Sign out</button> <button class="btn ghost" id="togglePasswordBtn" type="button">Show password</button></div><div class="field"><label>New password <small>(password reset only)</small></label><input id="authNewPassword" class="control" type="password" placeholder="New password" autocomplete="new-password"></div><div class="field"><label>Recovery code <small>(password reset only)</small></label><input id="authRecoveryCode" class="control" placeholder="XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div><button class="btn ghost" id="resetPasswordBtn" type="button">Reset password</button></div><p class="small muted" id="recoveryHint">A recovery code is shown once when an account is created here. Save it: it is the only way back in if the password is lost.</p></div></div><p class="small muted" id="authMessage">Connect Firebase, then create the first company owner account. Additional teammates can join with a reusable invitation link from Company Team access.</p><div class="auth-status" id="cloudDataStatus">Cloud database: not connected. Local browser storage is active.</div><p class="small muted">Account security note: locking this workspace is a local screen lock. Disabling or deleting a Firebase user account requires authorized administrator permissions and is not performed from this page.</p></div><div class="card" style="margin-top:17px"><h3>Analysis engine</h3><p class="small">Every figure comes from a deterministic operations-research model: mandatory requirement rules, min-max normalisation, weighted multi-criteria scoring, sensitivity analysis and an integer purchase-quantity model. Firebase Authentication manages sign-in and Cloud Firestore stores each company workspace after setup; no AI model, no machine learning and no external price feed are involved.</p><div class="notice" style="margin-top:13px">Connection status: <b>Local quotation storage.</b> This version does not claim to use live supplier, competitor or market data.</div></div></section><section class="page" id="team"><div class="page-intro"><div><span class="step-label">COMPANY TEAM</span><h2>Who works with you.</h2><p>Invite teammates to this company workspace, and see everyone who is already in it.</p></div></div><div class="card" style="margin-top:17px"><h3>Company team access</h3><p class="small">Create one reusable invitation link without entering teammate emails. Anyone with the link and a QuoteLens account can join for 7 days.</p><div class="firebase-grid" style="margin-top:14px"><div class="field"><label>Invitation link or code</label><input id="inviteCode" class="control" placeholder="Paste invitation link or code"></div><div><button class="btn" id="createInviteBtn">Generate invite</button></div><div><button class="btn soft" id="redeemInviteBtn">Join company</button></div></div><p class="small muted" id="teamMessage">A shared invitation link stays active for 7 days and can be used by multiple teammates.</p></div></section>
 <div class="footer"><strong>QuoteLens</strong> · Smart Procurement Intelligence<br><span>Clear comparisons. Confident decisions.</span><br>© 2026 QuoteLens. All rights reserved.</div>
 </main></div><div class="lock-overlay" id="lockOverlay"><div class="lock-card"><div class="brand-mark">QL</div><h2>Workspace locked</h2><p class="small muted">Enter your account password to unlock this workspace.</p><input id="unlockPassword" class="control" type="password" placeholder="Account password"><button class="btn" id="unlockBtn" style="width:100%;margin-top:12px">Unlock workspace</button><p class="small" id="lockMessage"></p><p class="small muted">If you are using local mode, unlock returns to the workspace.</p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2090,6 +2090,16 @@ if(currentLanguage==='ar') applyLanguage('ar');
 (function () {
   'use strict';
   function el(id) { return document.getElementById(id); }
+  window.qlInviteCodeFrom = function (value) {
+    var text = String(value || '').trim();
+    var match = text.match(/[?#&]invite=([^&#]*)/i);
+    if (match) {
+      try { text = decodeURIComponent(match[1].replace(/\+/g, ' ')); } catch (e) { text = match[1]; }
+    } else if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) return '';
+    var compact = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (compact.length !== 12) return '';
+    return compact.slice(0, 4) + '-' + compact.slice(4, 8) + '-' + compact.slice(8);
+  };
   function say(text) { var box = el('authMessage'); if (box) box.textContent = text; }
   function signedIn() { return typeof firebaseReady !== 'undefined' && firebaseReady; }
   function hasCompany() { return typeof companyId !== 'undefined' && !!companyId; }
@@ -2889,8 +2899,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
         showOwnerInviteControl(user(), store());
         if (guestLine) guestLine.style.display = 'none';
         if (!msg || !msg.textContent || /Cloud Functions|invitation code for a teammate|Sign in to your company account/i.test(msg.textContent)) {
-          say('Create one shared code for your teammates. Anyone with it can join for 7 days.',
-            false, 'أنشئ رمزًا مشتركًا لزملائك. يستطيع كل من يملكه الانضمام خلال 7 أيام.');
+          say('Create one shared invitation link for your teammates. Anyone with it can join for 7 days.',
+            false, 'أنشئ رابط دعوة مشتركًا لزملائك. يستطيع كل من يملكه الانضمام خلال 7 أيام.');
         }
         loadMembers(false);
         checkNameRights();
@@ -2901,7 +2911,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
         guestLine = document.createElement('p');
         guestLine.className = 'small';
         guestLine.id = 'teamGuestLine';
-        guestLine.appendChild(document.createTextNode('Teammates join with a shared invitation code. '));
+        guestLine.appendChild(document.createTextNode('Teammates join with a shared invitation link. '));
         var link = document.createElement('button');
         link.type = 'button';
         link.className = 'btn soft';
@@ -2916,10 +2926,10 @@ if(currentLanguage==='ar') applyLanguage('ar');
       say('');
     }
 
-    // Copy button for the invitation code, in the language the app is showing.
+    // Copy button for the invitation link, in the language the app is showing.
     function isArabic() { return document.body.classList.contains('rtl'); }
-    function copyLabel() { return isArabic() ? '\u0646\u0633\u062e \u0627\u0644\u0643\u0648\u062f' : 'Copy code'; }
-    function copiedText() { return isArabic() ? '\u062a\u0645 \u0646\u0633\u062e \u0627\u0644\u0643\u0648\u062f.' : 'Code copied.'; }
+    function copyLabel() { return isArabic() ? '\u0646\u0633\u062e \u0631\u0627\u0628\u0637 \u0627\u0644\u062f\u0639\u0648\u0629' : 'Copy invitation link'; }
+    function copiedText() { return isArabic() ? '\u062a\u0645 \u0646\u0633\u062e \u0631\u0627\u0628\u0637 \u0627\u0644\u062f\u0639\u0648\u0629.' : 'Invitation link copied.'; }
     var copyBtn = document.getElementById('inviteCopyBtn');
     if (!copyBtn && codeInput) {
       // A small copy glyph inside the field, at its trailing end.
@@ -2932,7 +2942,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
       copyBtn.type = 'button';
       copyBtn.id = 'inviteCopyBtn';
       copyBtn.className = 'invite-copy-icon';
-      copyBtn.setAttribute('aria-label', 'Copy invitation code');
+      copyBtn.setAttribute('aria-label', 'Copy invitation link');
       copyBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" '
         + 'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         + '<rect x="9" y="9" width="11" height="11" rx="2.6"/>'
@@ -2951,7 +2961,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
       document.head.appendChild(style);
       copyBtn.addEventListener('click', function () {
         var value = (codeInput.value || '').trim();
-        if (!value) return say(isArabic() ? '\u0627\u0639\u0645\u0644 \u0643\u0648\u062f \u0623\u0648\u0644\u0627\u064b.' : 'Generate a code first.');
+        if (!value) return say(isArabic() ? '\u0623\u0646\u0634\u0626 \u0631\u0627\u0628\u0637 \u0627\u0644\u062f\u0639\u0648\u0629 \u0623\u0648\u0644\u0627\u064b.' : 'Generate an invitation link first.');
         var done = function () {
           var before = msg ? msg.textContent : '';
           say(copiedText(), true);
@@ -2970,7 +2980,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     }
     function relabelCopy() {
       if (!copyBtn) return;
-      var label = isArabic() ? '\u0646\u0633\u062e \u0643\u0648\u062f \u0627\u0644\u062f\u0639\u0648\u0629' : 'Copy invitation code';
+      var label = isArabic() ? '\u0646\u0633\u062e \u0631\u0627\u0628\u0637 \u0627\u0644\u062f\u0639\u0648\u0629' : 'Copy invitation link';
       copyBtn.setAttribute('aria-label', label);
       copyBtn.title = label;
     }
@@ -2985,7 +2995,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
         : 'Sign in first, then generate an invitation code.');
       if (!d) return say('The workspace is still starting up. Try again in a moment.');
       var made = null;
-      say('Generating a code\u2026', true);
+      say('Generating a shareable link\u2026', true);
       d.collection('users').doc(u.uid).get().then(function (doc) {
         var data = doc.exists ? doc.data() : {};
         if (!data.companyId) throw new Error('Your account is not attached to a company workspace yet.');
@@ -2996,11 +3006,12 @@ if(currentLanguage==='ar') applyLanguage('ar');
           createdAt: stamp(), expiresAt: new Date(Date.now() + 7 * 864e5), useCount: 0
         });
       }).then(function () {
-        if (codeInput) codeInput.value = made;
+        var link = window.location.origin + window.location.pathname + '#invite=' + encodeURIComponent(made);
+        if (codeInput) codeInput.value = link;
         showCodeOwner({ useCount: 0 });
-        say('Shared invitation code ' + made + ' — anyone with this code can join for 7 days.', true,
-          'رمز دعوة مشترك ' + made + ' — يستطيع كل من يملكه الانضمام خلال 7 أيام.');
-        copy(made);
+        say('Invitation link ready. Anyone with the link can join for 7 days.', true,
+          'رابط الدعوة جاهز. يستطيع كل من يملك الرابط الانضمام خلال 7 أيام.');
+        copy(link);
       }).catch(function (e) {
         say((e && e.message) || 'Could not create the invitation. Nothing was changed.');
       });
@@ -3064,7 +3075,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     // Signup and the Company Team page share one reusable code, consumed atomically per member.
     window.qlJoinCompany = function (code) {
       var u = user();
-      var entered = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      var entered = window.qlInviteCodeFrom(code);
       if (!entered) return Promise.reject(failure('Paste the invitation code you were given.', 'أدخل رمز الدعوة الذي وصل إليك.'));
       return joinCompany(u, entered).then(function (joinedCompanyId) {
         var load = (typeof loadCompanyWorkspace === 'function') ? loadCompanyWorkspace(u) : Promise.resolve();
@@ -3084,7 +3095,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
         ? 'Still connecting to your account. Try again in a moment.'
         : 'Sign in with your own account first, then join the company.');
       if (!d) return say('The workspace is still starting up. Try again in a moment.');
-      var entered = (codeInput && codeInput.value || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      var entered = window.qlInviteCodeFrom(codeInput && codeInput.value || '');
       if (!entered) return say('Paste the invitation code you were given.');
       say('Checking the code…', true);
       window.qlJoinCompany(entered).then(function () {
@@ -3129,7 +3140,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
     }
     function lookupCode() {
       var d = store();
-      var code = (codeInput && codeInput.value || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      var code = window.qlInviteCodeFrom(codeInput && codeInput.value || '');
       if (!d || code.length < 4) { showCodeOwner(null); return; }
       d.collection('invites').doc(code).get().then(function (snap) {
         if (!snap.exists) { showCodeOwner(null); return; }
@@ -3756,7 +3767,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
       signinTitle: 'Sign In', signinLede: 'Use your company account to open your workspace.',
       signupTitle: 'Create Account', signupLede: 'Choose the name, email and password you will sign in with.',
       email: 'Email', password: 'Password', company: 'Name',
-      inviteCode: 'Invitation code (optional)', inviteHelp: 'Enter a code from your company to join its workspace.',
+      inviteCode: 'Invitation link or code (optional)', inviteHelp: 'Paste the invitation link or its 12-character code to join the company workspace.',
+      inviteReady: 'Invitation link detected. Create your account to join the company workspace.',
       forgot: 'Forgot Your Password?', signinButton: 'Sign In', signupButton: 'Create Account',
       guest: 'Continue as guest', helloTitle: 'Hello, Friend!',
       helloCopy: 'New to QuoteLens? Open a company workspace in a moment and compare every supplier offer in one place.',
@@ -3785,7 +3797,8 @@ if(currentLanguage==='ar') applyLanguage('ar');
       signinTitle: 'تسجيل الدخول', signinLede: 'استخدم حساب شركتك لفتح مساحة العمل.',
       signupTitle: 'إنشاء حساب', signupLede: 'اختر الاسم والبريد وكلمة المرور التي ستسجّل بها الدخول.',
       email: 'البريد الإلكتروني', password: 'كلمة المرور', company: 'الاسم',
-      inviteCode: 'رمز الدعوة (اختياري)', inviteHelp: 'أدخل الرمز الذي أرسلته لك شركتك للانضمام إلى مساحة عملها.',
+      inviteCode: 'رابط الدعوة أو الرمز (اختياري)', inviteHelp: 'الصق رابط الدعوة أو رمزه المكوّن من 12 حرفًا للانضمام إلى مساحة عمل الشركة.',
+      inviteReady: 'تم العثور على رابط دعوة. أنشئ حسابك للانضمام إلى مساحة عمل الشركة.',
       forgot: 'نسيت كلمة المرور؟', signinButton: 'تسجيل الدخول', signupButton: 'إنشاء حساب',
       guest: 'المتابعة كزائر', helloTitle: 'أهلاً بك!',
       helloCopy: 'جديد على QuoteLens؟ افتح مساحة عمل لشركتك في لحظات وقارن كل عروض الموردين في مكان واحد.',
@@ -4138,7 +4151,9 @@ if(currentLanguage==='ar') applyLanguage('ar');
     clearCreateErrors();
     var name = (el('loginName').value || '').trim();
     var email = (el('loginEmailNew').value || '').trim();
-    var inviteCode = (el('loginInviteCode') && el('loginInviteCode').value || '').trim().toUpperCase();
+    var inviteCode = window.qlInviteCodeFrom
+      ? window.qlInviteCodeFrom(el('loginInviteCode') && el('loginInviteCode').value || '')
+      : (el('loginInviteCode') && el('loginInviteCode').value || '').trim().toUpperCase();
     var password = el('loginPasswordNew').value || '';
     var confirm = el('loginConfirm').value || '';
     var bad = false;
@@ -4155,17 +4170,20 @@ if(currentLanguage==='ar') applyLanguage('ar');
     if (el('loginInviteCode')) el('loginInviteCode').value = inviteCode;
     signupMsg(t('working'));
     var createButton = el('createAccountBtn');
+    inviteSignupInProgress = !!inviteCode;
     var setup = createButton && typeof createButton.onclick === 'function'
       ? createButton.onclick.call(createButton)
       : false;
     Promise.resolve(setup).then(function (created) {
       if (created === false) {
+        inviteSignupInProgress = false;
         var hint = (el('authMessage') && el('authMessage').textContent) || t('failed');
         signupMsg(hint);
         return;
       }
       afterCreate(name, email, !!inviteCode);
     }).catch(function (error) {
+      inviteSignupInProgress = false;
       signupMsg((error && error.message) || t('failed'));
     });
   }
@@ -4190,7 +4208,7 @@ if(currentLanguage==='ar') applyLanguage('ar');
       setTimeout(function () { saveProfileName(name); }, 2500);
       setTimeout(function () { saveProfileName(name); }, 6000);
       if (carryMarked() && !joiningCompany) carryIntoAccount(name);
-      else if (joiningCompany) endCarry();
+      else if (joiningCompany) { endCarry(); clearInviteFromAddress(); }
       hideScreen();
     });
   }
@@ -4286,6 +4304,36 @@ if(currentLanguage==='ar') applyLanguage('ar');
   // workspace is never entered on its own, on any path.
   var restoring = false;
   var startedAt = Date.now();
+  var inviteFromLink = window.qlInviteCodeFrom ? window.qlInviteCodeFrom(window.location.href) : '';
+  var inviteSignupInProgress = false;
+  var inviteAutoJoining = false;
+  var authStateResolved = false;
+
+  function clearInviteFromAddress() {
+    try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+    inviteFromLink = '';
+  }
+  function autoJoinInvitation(user) {
+    if (!inviteFromLink || !user || inviteSignupInProgress || inviteAutoJoining || typeof window.qlJoinCompany !== 'function') return false;
+    inviteAutoJoining = true;
+    window.qlJoinCompany(inviteFromLink).then(function () {
+      clearInviteFromAddress();
+      hideRestoring();
+      hideScreen();
+    }).catch(function (error) {
+      var message = (error && error.message) || 'Could not join the company with this invitation.';
+      clearInviteFromAddress();
+      var teamNav = document.querySelector('.nav[data-page="team"]');
+      if (teamNav) teamNav.click();
+      setTimeout(function () {
+        var teamMessage = el('teamMessage');
+        if (teamMessage) teamMessage.textContent = message;
+      }, 120);
+      hideRestoring();
+      hideScreen();
+    });
+    return true;
+  }
 
   // While a remembered session is restoring, the app opens on a plain waiting card, never on
   // the sign-in form: a reload must not look like being asked to sign in again.
@@ -4315,7 +4363,20 @@ if(currentLanguage==='ar') applyLanguage('ar');
   }
 
   function decideEntry() {
-    if (anySession()) { setEntryChoice('account'); setGuestTab(false); hideRestoring(); return hideScreen(); }
+    if (anySession()) {
+      setEntryChoice('account'); setGuestTab(false); hideRestoring();
+      autoJoinInvitation(cloudUser());
+      return hideScreen();
+    }
+    if (inviteFromLink) {
+      hideRestoring();
+      setMode(true);
+      if (el('loginInviteCode')) el('loginInviteCode').value = inviteFromLink;
+      paintText();
+      showScreen();
+      signupMsg(t('inviteReady'), true);
+      return;
+    }
     if (guestTab()) { hideRestoring(); return hideScreen(); }
     var cached = cachedAccount();
     if (cached) {
@@ -4354,6 +4415,12 @@ if(currentLanguage==='ar') applyLanguage('ar');
   if (window.firebase && firebase.auth) {
     try {
       firebase.auth().onAuthStateChanged(function (user) {
+        if (!authStateResolved) {
+          authStateResolved = true;
+          if (user && inviteFromLink && autoJoinInvitation(user)) {
+            setEntryChoice('account'); setGuestTab(false); rememberSession(user); clearReconnect(); hideScreen(); return;
+          }
+        }
         if (user) { setEntryChoice('account'); setGuestTab(false); rememberSession(user); clearReconnect(); hideScreen(); return; }
         if (localSession()) { setEntryChoice('account'); setGuestTab(false); hideRestoring(); hideScreen(); return; }
         if (cachedAccount() && sdkReady() && Date.now() - startedAt > 3000) {
@@ -5939,11 +6006,11 @@ if(currentLanguage==='ar') applyLanguage('ar');
  "Create the first company owner account, then invite teammates from Company team access.": "أنشئ حساب مالك الشركة الأول، ثم ادعُ زملاءك من وصول فريق الشركة.",
  "Cloud database: signed out. Local browser data remains available.": "قاعدة البيانات السحابية: غير مسجل الدخول. بيانات المتصفح المحلية متاحة.",
  "Company team access": "وصول فريق الشركة",
- "Create one reusable invitation code without entering teammate emails. Anyone with the code and a QuoteLens account can join for 7 days.": "أنشئ رمز دعوة مشتركًا دون إدخال عناوين بريد الزملاء. يستطيع أي شخص لديه الرمز وحساب QuoteLens الانضمام خلال 7 أيام.",
- "A shared invitation code stays active for 7 days and can be used by multiple teammates.": "يظل رمز الدعوة المشترك صالحًا 7 أيام ويمكن لعدة زملاء استخدامه.",
- "Teammates join with a shared invitation code. ": "ينضم الزملاء باستخدام رمز دعوة مشترك. ",
+ "Create one reusable invitation link without entering teammate emails. Anyone with the link and a QuoteLens account can join for 7 days.": "أنشئ رابط دعوة مشتركًا دون إدخال عناوين بريد الزملاء. يستطيع أي شخص لديه الرابط وحساب QuoteLens الانضمام خلال 7 أيام.",
+ "A shared invitation link stays active for 7 days and can be used by multiple teammates.": "يظل رابط الدعوة المشترك صالحًا 7 أيام ويمكن لعدة زملاء استخدامه.",
+ "Teammates join with a shared invitation link. ": "ينضم الزملاء باستخدام رابط دعوة مشترك. ",
  "Teammate email": "بريد الزميل",
- "Invitation code": "رمز الدعوة",
+ "Invitation link or code": "رابط الدعوة أو الرمز",
  "Generate invite": "إنشاء دعوة",
  "Join company": "انضم للشركة",
  "Teammates join with a one-time code.": "ينضم الزملاء برمز لمرة واحدة.",
@@ -5972,13 +6039,14 @@ if(currentLanguage==='ar') applyLanguage('ar');
  "e.g. Nile Manufacturing": "مثال: مصانع النيل",
  "Paste your Firebase web app config JSON here": "الصق إعدادات تطبيق Firebase (JSON) هنا",
  "Company legal or trading name": "الاسم القانوني أو التجاري للشركة",
- "Paste invitation code": "الصق رمز الدعوة",
+ "Paste invitation link or code": "الصق رابط الدعوة أو الرمز",
  "Account password": "كلمة مرور الحساب",
  "Collapse sidebar": "طي الشريط الجانبي",
  "Change language": "تغيير اللغة",
  "Switch theme": "تبديل النمط",
  "Account": "الحساب",
  "Copy invitation code": "نسخ رمز الدعوة",
+ "Copy invitation link": "نسخ رابط الدعوة",
  "Open your profile": "افتح ملفك الشخصي",
  "Quotation saved in this browser.": "تم حفظ عرض السعر في هذا المتصفح.",
  "Sign in first, then generate an invitation code.": "سجّل الدخول أولًا، ثم أنشئ رمز دعوة.",
